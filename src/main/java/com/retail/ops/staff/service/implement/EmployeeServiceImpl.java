@@ -9,7 +9,6 @@ import com.retail.ops.staff.dto.request.UpdateEmployeeRequestDto;
 import com.retail.ops.staff.dto.response.EmployeeResponseDto;
 import com.retail.ops.staff.entity.EmployeeEntity;
 import com.retail.ops.staff.entity.StoreEntity;
-import com.retail.ops.staff.event.EmployeeDeactivatedEvent;
 import com.retail.ops.staff.mapper.EmployeeMapper;
 import com.retail.ops.staff.model.EmployeeRole;
 import com.retail.ops.staff.model.EmployeeStatus;
@@ -24,9 +23,12 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +37,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     EmployeeRepository employeeRepository;
     StoreRepository storeRepository;
     EmployeeMapper employeeMapper;
-    ApplicationEventPublisher eventPublisher;
 
     @Override
     public Page<EmployeeResponseDto> getEmployees(
@@ -70,6 +71,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeEntity.setStore(storeEntity);
         employeeEntity.setStatus(EmployeeStatus.ACTIVE);
         employeeEntity.setCreatedAt(Instant.now());
+        employeeEntity.setCreatedBy(getAuthCredentials());
 
         return employeeMapper.mapEntityToResponse(employeeEntity);
     }
@@ -90,6 +92,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         employeeMapper.updateEntityFromRequest(request, employeeEntity);
         employeeEntity.setUpdatedAt(Instant.now());
+        employeeEntity.setUpdatedBy(getAuthCredentials());
 
         return employeeMapper.mapEntityToResponse(employeeEntity);
     }
@@ -117,6 +120,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         employeeEntity.setStore(storeEntity);
         employeeEntity.setUpdatedAt(Instant.now());
+        employeeEntity.setUpdatedBy(getAuthCredentials());
 
         return employeeMapper.mapEntityToResponse(employeeEntity);
     }
@@ -137,6 +141,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         employeeEntity.setRole(newRole);
         employeeEntity.setUpdatedAt(Instant.now());
+        employeeEntity.setUpdatedBy(getAuthCredentials());
 
         return employeeMapper.mapEntityToResponse(employeeEntity);
     }
@@ -157,16 +162,13 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         employeeEntity.setStatus(newStatus);
         employeeEntity.setUpdatedAt(Instant.now());
-
-        if (newStatus.equals(EmployeeStatus.TERMINATED) || newStatus.equals(EmployeeStatus.SUSPENDED)) {
-            eventPublisher.publishEvent(new EmployeeDeactivatedEvent(
-                    employeeEntity.getId(),
-                    employeeEntity.getStore().getId(),
-                    newStatus,
-                    Instant.now()
-            ));
-        }
+        employeeEntity.setUpdatedBy(getAuthCredentials());
 
         return employeeMapper.mapEntityToResponse(employeeEntity);
+    }
+
+    private String getAuthCredentials() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return !Objects.isNull(auth) ? auth.getName() : "SYSTEM";
     }
 }

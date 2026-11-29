@@ -21,9 +21,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -66,6 +69,7 @@ public class StoreServiceImpl implements StoreService {
         storeEntity.setCode(request.code().trim().toUpperCase());
         storeEntity.setStatus(StoreStatus.ACTIVE);
         storeEntity.setCreatedAt(Instant.now());
+        storeEntity.setCreatedBy(getAuthCredentials());
 
         return storeMapper.mapEntityToResponse(storeEntity);
     }
@@ -82,6 +86,7 @@ public class StoreServiceImpl implements StoreService {
 
         storeMapper.updateEntityFromRequest(request, storeEntity);
         storeEntity.setUpdatedAt(Instant.now());
+        storeEntity.setUpdatedBy(getAuthCredentials());
 
         return storeMapper.mapEntityToResponse(storeEntity);
     }
@@ -107,7 +112,13 @@ public class StoreServiceImpl implements StoreService {
 
         storeEntity.setStatus(newStatus);
         storeEntity.setUpdatedAt(Instant.now());
+        storeEntity.setUpdatedBy(getAuthCredentials());
 
         return storeMapper.mapEntityToResponse(storeEntity);
+    }
+
+    private String getAuthCredentials() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return !Objects.isNull(auth) ? auth.getName() : "SYSTEM";
     }
 }
