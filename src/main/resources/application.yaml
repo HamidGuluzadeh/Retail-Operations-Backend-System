@@ -24,10 +24,6 @@ spring:
     database-change-log-table: DATABASECHANGELOG
     database-change-log-lock-table: DATABASECHANGELOGLOCK
 
-  modulith:
-    events:
-      republish-outstanding-events-on-restart: true
-
 server:
   port: ${SERVER_PORT}
   servlet:
@@ -36,6 +32,6 @@ server:
 jwt:
   secret: ${JWT_SECRET}
   accessToken:
-    expiration-minutes: 30
+    expiration-minutes: 10
   refreshToken:
     expiration-days: 7

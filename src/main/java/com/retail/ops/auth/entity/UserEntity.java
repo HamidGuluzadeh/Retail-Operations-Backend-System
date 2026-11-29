@@ -15,6 +15,7 @@ import java.time.Instant;
 @Table(name = "users")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -28,7 +29,7 @@ public class UserEntity {
     @JoinColumn(name = "employee_id", nullable = false)
     EmployeeEntity employee;
 
-    @Column(name = "username", nullable = false, unique = true)
+    @Column(name = "username", length = 25, nullable = false, unique = true)
     String username;
 
     @Column(name = "password_hash", nullable = false)
