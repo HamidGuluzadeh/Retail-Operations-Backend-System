@@ -10,7 +10,6 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface UserMapper {
 
     @Mapping(target = "employeeId", source = "employee.id")
-    @Mapping(target = "storeId", source = "employee.store.id")
     @Mapping(target = "firstName", source = "employee.firstName")
     @Mapping(target = "lastName", source = "employee.lastName")
     @Mapping(target = "role", source = "employee.role")

@@ -64,13 +64,6 @@ databaseChangeLog:
 
         - createIndex:
             tableName: users
-            indexName: idx_users_email
-            columns:
-              - column:
-                  name: email
-
-        - createIndex:
-            tableName: users
             indexName: idx_users_employee_id
             columns:
               - column:
