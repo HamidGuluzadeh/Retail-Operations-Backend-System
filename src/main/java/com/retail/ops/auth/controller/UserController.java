@@ -10,6 +10,8 @@ import com.retail.ops.common.dto.SuccessDto;
 import com.retail.ops.common.model.SuccessStatus;
 import com.retail.ops.staff.model.EmployeeRole;
 import com.retail.ops.staff.model.EmployeeStatus;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -26,11 +28,14 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Tag(name = "User Controller", description = "Sistem istifadəçi hesablarının yaradılması, sorğulanması və şifrə idarəetməsi")
 public class UserController {
     UserService userService;
 
     @GetMapping("/store/{storeId}")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
+    @Operation(summary = "Mağaza ID-sinə görə istifadəçilər",
+            description = "Göstərilən mağazaya aid sistem istifadəçilərini rol və status filtrləri ilə səhifələnmiş şəkildə qaytarır.")
     public ResponseEntity<SuccessDto<Page<UserResponseDto>>> getUsersByStoreId(@PathVariable String storeId,
                                                                                @RequestParam(required = false) EmployeeRole role,
                                                                                @RequestParam(required = false) EmployeeStatus status,
@@ -42,6 +47,8 @@ public class UserController {
 
     @GetMapping("/store/code/{storeCode}")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
+    @Operation(summary = "Mağaza koduna görə istifadəçilər",
+            description = "Göstərilən mağaza koduna aid sistem istifadəçilərini rol və status filtrləri ilə səhifələnmiş şəkildə qaytarır.")
     public ResponseEntity<SuccessDto<Page<UserResponseDto>>> getUsersByStoreCode(@PathVariable String storeCode,
                                                                                  @RequestParam(required = false) EmployeeRole role,
                                                                                  @RequestParam(required = false) EmployeeStatus status,
@@ -53,6 +60,7 @@ public class UserController {
 
     @GetMapping("/{userId}")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
+    @Operation(summary = "ID-yə görə istifadəçi", description = "İstifadəçi ID-sinə görə sistem hesabının detallarını qaytarır.")
     public ResponseEntity<SuccessDto<UserResponseDto>> getUserById(@PathVariable String userId) {
         UserResponseDto response = userService.getUserById(userId);
         SuccessDto<UserResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -60,6 +68,7 @@ public class UserController {
     }
 
     @GetMapping("/me")
+    @Operation(summary = "Cari istifadəçi profili", description = "Autentifikasiya olunmuş istifadəçinin öz hesab və işçi məlumatlarını qaytarır.")
     public ResponseEntity<SuccessDto<UserResponseDto>> getMe() {
         UserResponseDto response = userService.getMe();
         SuccessDto<UserResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -68,6 +77,7 @@ public class UserController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
+    @Operation(summary = "Yeni istifadəçi hesabı yarat", description = "Mövcud ACTIVE statuslu işçi üçün sistem giriş hesabı yaradır.")
     public ResponseEntity<SuccessDto<UserResponseDto>> createUser(@RequestBody @Valid CreateUserRequestDto request) {
         UserResponseDto response = userService.createUser(request);
         SuccessDto<UserResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -76,6 +86,7 @@ public class UserController {
 
     @PatchMapping("/{userId}/username")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
+    @Operation(summary = "İstifadəçi adını yenilə", description = "İstifadəçinin login adını dəyişir və mövcud aktiv sessiyaları ləğv edir.")
     public ResponseEntity<SuccessDto<UserResponseDto>> updateUsername(@PathVariable String userId,
                                                                       @RequestBody @Valid UpdateUsernameRequestDto request) {
         UserResponseDto response = userService.updateUsername(userId, request);
@@ -84,6 +95,7 @@ public class UserController {
     }
 
     @PatchMapping("/me/password")
+    @Operation(summary = "Cari şifrəni dəyiş", description = "İstifadəçinin öz cari şifrəsini təsdiqləyərək yeni şifrə təyin etməsi və bütün sessiyalarının ləğvi.")
     public ResponseEntity<Void> changePassword(@RequestBody @Valid ChangePasswordRequestDto request) {
         userService.changePassword(request);
         return ResponseEntity.ok().build();
@@ -91,6 +103,8 @@ public class UserController {
 
     @PatchMapping("/{userId}/password")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
+    @Operation(summary = "İstifadəçi şifrəsini sıfırla",
+            description = "Səlahiyyətli idarəçi tərəfindən digər istifadəçinin şifrəsinin sıfırlanması və aktiv sessiyalarının ləğvi.")
     public ResponseEntity<Void> resetPassword(@PathVariable String userId, @RequestBody @Valid ResetPasswordRequestDto request) {
         userService.resetPassword(userId, request);
         return ResponseEntity.ok().build();
