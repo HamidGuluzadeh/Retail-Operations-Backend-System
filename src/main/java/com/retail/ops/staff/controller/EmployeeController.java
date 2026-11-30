@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,6 +28,7 @@ public class EmployeeController {
     EmployeeService employeeService;
 
     @GetMapping("/store/{storeId}")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<Page<EmployeeResponseDto>>> getEmployees(@PathVariable String storeId,
                                                                               @RequestParam(required = false) EmployeeRole role,
                                                                               @RequestParam(required = false) EmployeeStatus status,
@@ -37,6 +39,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/{employeeId}")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<EmployeeResponseDto>> getEmployeeById(@PathVariable String employeeId) {
         EmployeeResponseDto response = employeeService.getEmployeeById(employeeId);
         SuccessDto<EmployeeResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -44,6 +47,7 @@ public class EmployeeController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<EmployeeResponseDto>> createEmployee(@RequestBody @Valid CreateEmployeeRequestDto request) {
         EmployeeResponseDto response = employeeService.createEmployee(request);
         SuccessDto<EmployeeResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -51,6 +55,7 @@ public class EmployeeController {
     }
 
     @PutMapping("/{employeeId}")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<EmployeeResponseDto>> updateEmployee(@PathVariable String employeeId,
                                                                           @RequestBody @Valid UpdateEmployeeRequestDto request) {
         EmployeeResponseDto response = employeeService.updateEmployee(employeeId, request);
@@ -59,6 +64,7 @@ public class EmployeeController {
     }
 
     @PatchMapping("/{employeeId}/transfer")
+    @PreAuthorize("hasRole('HQ_ADMIN')")
     public ResponseEntity<SuccessDto<EmployeeResponseDto>> transferStore(@PathVariable String employeeId,
                                                                          @RequestParam String targetStoreId) {
         EmployeeResponseDto response = employeeService.transferStore(employeeId, targetStoreId);
@@ -67,6 +73,7 @@ public class EmployeeController {
     }
 
     @PatchMapping("/{employeeId}/role")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<EmployeeResponseDto>> updateRole(@PathVariable String employeeId,
                                                                       @RequestParam EmployeeRole newRole) {
         EmployeeResponseDto response = employeeService.updateRole(employeeId, newRole);
@@ -75,6 +82,7 @@ public class EmployeeController {
     }
 
     @PatchMapping("/{employeeId}/status")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<EmployeeResponseDto>> updateStatus(@PathVariable String employeeId,
                                                                         @RequestParam EmployeeStatus newStatus) {
         EmployeeResponseDto response = employeeService.updateStatus(employeeId, newStatus);

@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,6 +28,7 @@ public class StoreController {
     StoreService storeService;
 
     @GetMapping
+    @PreAuthorize("hasRole('HQ_ADMIN')")
     public ResponseEntity<SuccessDto<Page<StoreResponseDto>>> getStores(@RequestParam(required = false) StoreFormat format,
                                                                         @RequestParam(required = false) StoreStatus status,
                                                                         @PageableDefault(size = 20, sort = "code") Pageable pageable) {
@@ -36,6 +38,7 @@ public class StoreController {
     }
 
     @GetMapping("/{storeId}")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<StoreResponseDto>> getStoreById(@PathVariable String storeId) {
         StoreResponseDto response = storeService.getStoreById(storeId);
         SuccessDto<StoreResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -43,6 +46,7 @@ public class StoreController {
     }
 
     @GetMapping("/code/{code}")
+    @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
     public ResponseEntity<SuccessDto<StoreResponseDto>> getStoreByCode(@PathVariable String code) {
         StoreResponseDto response = storeService.getStoreByCode(code);
         SuccessDto<StoreResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -50,6 +54,7 @@ public class StoreController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('HQ_ADMIN')")
     public ResponseEntity<SuccessDto<StoreResponseDto>> createStore(@RequestBody @Valid CreateStoreRequestDto request) {
         StoreResponseDto response = storeService.createStore(request);
         SuccessDto<StoreResponseDto> successDto = new SuccessDto<>(SuccessStatus.SUCCESS, response);
@@ -57,6 +62,7 @@ public class StoreController {
     }
 
     @PutMapping("/{storeId}")
+    @PreAuthorize("hasRole('HQ_ADMIN')")
     public ResponseEntity<SuccessDto<StoreResponseDto>> updateStore(@PathVariable String storeId,
                                                                     @RequestBody @Valid UpdateStoreRequestDto request) {
         StoreResponseDto response = storeService.updateStore(storeId, request);
@@ -65,6 +71,7 @@ public class StoreController {
     }
 
     @PatchMapping("/{storeId}")
+    @PreAuthorize("hasRole('HQ_ADMIN')")
     public ResponseEntity<SuccessDto<StoreResponseDto>> updateStatus(@PathVariable String storeId,
                                                                      @RequestParam StoreStatus newStatus) {
         StoreResponseDto response = storeService.updateStatus(storeId, newStatus);
