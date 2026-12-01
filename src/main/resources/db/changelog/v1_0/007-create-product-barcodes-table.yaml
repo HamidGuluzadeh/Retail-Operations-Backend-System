@@ -1,0 +1,62 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-product-barcodes-table-2026-12-01
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: product_barcodes
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: product_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_product_barcodes_product
+                    references: products(id)
+                    deleteCascade: true
+
+              - column:
+                  name: barcode
+                  type: VARCHAR(50)
+                  constraints:
+                    unique: true
+                    nullable: false
+
+              - column:
+                  name: barcode_type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: is_primary
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: product_barcodes
+            indexName: idx_product_barcodes_product_id
+            columns:
+              - column:
+                  name: product_id

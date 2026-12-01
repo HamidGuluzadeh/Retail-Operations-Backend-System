@@ -1,0 +1,131 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-products-table-2026-12-01
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: products
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: sku
+                  type: VARCHAR(50)
+                  constraints:
+                    unique: true
+                    nullable: false
+
+              - column:
+                  name: name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: description
+                  type: TEXT
+
+              - column:
+                  name: category_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_products_category
+                    references: categories(id)
+
+              - column:
+                  name: brand
+                  type: VARCHAR(100)
+
+              - column:
+                  name: unit_of_measure
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: storage_condition
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: shelf_life_days
+                  type: INTEGER
+
+              - column:
+                  name: vat_rate
+                  type: NUMERIC(4, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: cost_price
+                  type: NUMERIC(5, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: base_selling_price
+                  type: NUMERIC(5, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - createIndex:
+            tableName: products
+            indexName: idx_products_category_id
+            columns:
+              - column:
+                  name: category_id
+
+        - createIndex:
+            tableName: products
+            indexName: idx_products_status
+            columns:
+              - column:
+                  name: status
+
+        - createIndex:
+            tableName: products
+            indexName: idx_products_brand
+            columns:
+              - column:
+                  name: brand
