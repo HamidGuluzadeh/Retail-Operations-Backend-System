@@ -50,7 +50,7 @@ databaseChangeLog:
 
               - column:
                   name: storage_condition
-                  type: VARCHAR(20)
+                  type: VARCHAR(30)
                   constraints:
                     nullable: false
 
