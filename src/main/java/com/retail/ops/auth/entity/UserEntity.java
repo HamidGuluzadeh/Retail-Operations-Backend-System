@@ -43,7 +43,6 @@ public class UserEntity {
     @Column(name = "created_at", nullable = false, updatable = false)
     Instant createdAt;
 
-    @CreatedBy
     @Column(name = "created_by", length = 36, nullable = false, updatable = false)
     String createdBy;
 
@@ -51,7 +50,6 @@ public class UserEntity {
     @Column(name = "updated_at")
     Instant updatedAt;
 
-    @LastModifiedBy
     @Column(name = "updated_by", length = 36)
     String updatedBy;
 }
