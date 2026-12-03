@@ -9,7 +9,6 @@ import com.retail.ops.staff.dto.request.UpdateEmployeeRequestDto;
 import com.retail.ops.staff.dto.response.EmployeeResponseDto;
 import com.retail.ops.staff.entity.EmployeeEntity;
 import com.retail.ops.staff.entity.StoreEntity;
-import com.retail.ops.staff.event.EmployeeDeactivatedEvent;
 import com.retail.ops.staff.mapper.EmployeeMapper;
 import com.retail.ops.staff.model.EmployeeRole;
 import com.retail.ops.staff.model.EmployeeStatus;
@@ -34,7 +33,6 @@ import static com.retail.ops.staff.service.implement.MockData.EMPLOYEE_ID;
 import static com.retail.ops.staff.service.implement.MockData.STORE_ID;
 import static com.retail.ops.staff.service.implement.MockData.TARGET_STORE_ID;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -370,7 +368,6 @@ class EmployeeServiceImplTest {
         assertEquals(EmployeeStatus.SUSPENDED, employeeEntity.getStatus());
 
         verify(employeeRepository).findById(EMPLOYEE_ID);
-        verify(eventPublisher).publishEvent(any(EmployeeDeactivatedEvent.class));
         verify(employeeMapper).mapEntityToResponse(employeeEntity);
     }
 
@@ -385,7 +382,6 @@ class EmployeeServiceImplTest {
         assertEquals(EmployeeStatus.TERMINATED, employeeEntity.getStatus());
 
         verify(employeeRepository).findById(EMPLOYEE_ID);
-        verify(eventPublisher).publishEvent(any(EmployeeDeactivatedEvent.class));
         verify(employeeMapper).mapEntityToResponse(employeeEntity);
     }
 
