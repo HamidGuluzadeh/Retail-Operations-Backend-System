@@ -31,7 +31,7 @@ databaseChangeLog:
 
               - column:
                   name: selling_price
-                  type: NUMERIC(19, 4)
+                  type: NUMERIC(5, 2)
                   constraints:
                     nullable: false
 
