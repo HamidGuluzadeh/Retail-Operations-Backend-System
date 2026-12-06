@@ -1,0 +1,105 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-create
+      author: retail-ops
+      changes:
+        - createTable:
+            tableName: stock_transfer_items
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_stock_transfer_items
+                    nullable: false
+
+              - column:
+                  name: transfer_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: product_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: batch_id
+                  type: VARCHAR(36)
+
+              - column:
+                  name: requested_quantity
+                  type: NUMERIC(6, 3)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: shipped_quantity
+                  type: NUMERIC(6, 3)
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: received_quantity
+                  type: NUMERIC(6, 3)
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: unit_cost
+                  type: NUMERIC(5, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - addUniqueConstraint:
+            tableName: stock_transfer_items
+            columnNames: transfer_id, product_id
+            constraintName: uk_stock_transfer_items_transfer_product
+
+        - addForeignKeyConstraint:
+            baseTableName: stock_transfer_items
+            baseColumnNames: transfer_id
+            referencedTableName: stock_transfers
+            referencedColumnNames: id
+            onDelete: CASCADE
+            constraintName: fk_stock_transfer_items_transfer
+
+        - addForeignKeyConstraint:
+            baseTableName: stock_transfer_items
+            baseColumnNames: product_id
+            referencedTableName: products
+            referencedColumnNames: id
+            constraintName: fk_stock_transfer_items_product
+
+        - addForeignKeyConstraint:
+            baseTableName: stock_transfer_items
+            baseColumnNames: batch_id
+            referencedTableName: inventory_batches
+            referencedColumnNames: id
+            constraintName: fk_stock_transfer_items_batch
