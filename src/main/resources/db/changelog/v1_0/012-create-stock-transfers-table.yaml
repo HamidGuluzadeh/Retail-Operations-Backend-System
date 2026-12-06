@@ -66,7 +66,7 @@ databaseChangeLog:
 
               - column:
                   name: received_by
-                  type: VARCHAR(100)
+                  type: VARCHAR(36)
 
               - column:
                   name: version
