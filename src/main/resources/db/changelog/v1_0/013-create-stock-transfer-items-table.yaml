@@ -1,7 +1,7 @@
 databaseChangeLog:
   - changeSet:
-      id: 013-create
-      author: retail-ops
+      id: 013-create-stock-transfer-items-table-2026-12-06
+      author: Hamid Guluzadeh
       changes:
         - createTable:
             tableName: stock_transfer_items
