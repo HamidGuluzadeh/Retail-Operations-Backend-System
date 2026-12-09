@@ -35,3 +35,10 @@ jwt:
     expiration-minutes: 10
   refreshToken:
     expiration-days: 7
+
+app:
+  inventory:
+    scheduler:
+      expiry:
+        cron: "0 5 0 * * *"
+        threshold-days: 7
