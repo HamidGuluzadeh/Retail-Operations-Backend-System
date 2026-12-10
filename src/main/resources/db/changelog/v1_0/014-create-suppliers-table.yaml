@@ -1,7 +1,7 @@
 databaseChangeLog:
   - changeSet:
       id: 014-create-suppliers-table-2026-12-10
-      author: retail-ops
+      author: Hamid Guluzadeh
       changes:
         - createTable:
             tableName: suppliers
