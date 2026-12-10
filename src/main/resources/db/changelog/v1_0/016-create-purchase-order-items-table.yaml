@@ -1,0 +1,91 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-create-purchase-order-items-table-2026-12-10
+      author: Hamid Guluzdeh
+      changes:
+        - createTable:
+            tableName: purchase_order_items
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: purchase_order_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_po_items_purchase_order
+                    references: purchase_orders(id)
+
+              - column:
+                  name: product_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_po_items_product
+                    references: products(id)
+
+              - column:
+                  name: ordered_quantity
+                  type: NUMERIC(10, 3)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: received_quantity
+                  type: NUMERIC(10, 3)
+                  defaultValueNumeric: 0.000
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: unit_price
+                  type: NUMERIC(6, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: line_total
+                  type: NUMERIC(7, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - addUniqueConstraint:
+            tableName: purchase_order_items
+            columnNames: purchase_order_id, product_id
+            constraintName: uk_po_items_order_product
+        - createIndex:
+            tableName: purchase_order_items
+            indexName: idx_po_items_purchase_order_id
+            columns:
+              - column:
+                  name: purchase_order_id

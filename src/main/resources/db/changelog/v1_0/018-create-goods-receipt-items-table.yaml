@@ -1,0 +1,107 @@
+databaseChangeLog:
+  - changeSet:
+      id: 018-create-goods-receipt-items-table-2026-12-10
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: goods_receipt_items
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: goods_receipt_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_grn_items_goods_receipt
+                    references: goods_receipts(id)
+
+              - column:
+                  name: purchase_order_item_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_grn_items_po_item
+                    references: purchase_order_items(id)
+
+              - column:
+                  name: product_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_grn_items_product
+                    references: products(id)
+
+              - column:
+                  name: batch_number
+                  type: VARCHAR(64)
+
+              - column:
+                  name: manufacture_date
+                  type: DATE
+
+              - column:
+                  name: expiry_date
+                  type: DATE
+
+              - column:
+                  name: received_quantity
+                  type: NUMERIC(10, 3)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: unit_cost
+                  type: NUMERIC(6, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: line_total
+                  type: NUMERIC(7, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - createIndex:
+            tableName: goods_receipt_items
+            indexName: idx_grn_items_goods_receipt_id
+            columns:
+              - column:
+                  name: goods_receipt_id
+
+        - createIndex:
+            tableName: goods_receipt_items
+            indexName: idx_grn_items_po_item_id
+            columns:
+              - column:
+                  name: purchase_order_item_id

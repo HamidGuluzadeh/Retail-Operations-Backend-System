@@ -1,0 +1,121 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-create-purchase-orders-table-2026-12-10
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: purchase_orders
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: order_number
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_purchase_orders_order_number
+
+              - column:
+                  name: supplier_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_purchase_orders_supplier
+                    references: suppliers(id)
+
+              - column:
+                  name: store_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_purchase_orders_store
+                    references: stores(id)
+
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: expected_delivery_date
+                  type: DATE
+
+              - column:
+                  name: total_amount
+                  type: NUMERIC(7, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: approved_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: approved_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: ordered_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: ordered_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: notes
+                  type: TEXT
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - createIndex:
+            tableName: purchase_orders
+            indexName: idx_purchase_orders_supplier_id
+            columns:
+              - column:
+                  name: supplier_id
+
+        - createIndex:
+            tableName: purchase_orders
+            indexName: idx_purchase_orders_store_id
+            columns:
+              - column:
+                  name: store_id
+
+        - createIndex:
+            tableName: purchase_orders
+            indexName: idx_purchase_orders_status
+            columns:
+              - column:
+                  name: status
