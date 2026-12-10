@@ -17,7 +17,6 @@ public record CreateGoodsReceiptRequestDto(@NotBlank(message = "Alış sifarişi
                                            LocalDate receivedDate,
                                            String notes,
                                            @NotEmpty(message = "Mal qəbulu aktında ən azı 1 məhsul sətri olmalıdır")
-                                           @Valid
-                                           List<GoodsReceiptItemRequestDto> items) {
+                                           List<@Valid GoodsReceiptItemRequestDto> items) {
 
 }
