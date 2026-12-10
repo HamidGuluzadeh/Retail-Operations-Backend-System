@@ -21,7 +21,9 @@ public interface PurchaseOrderService {
 
     PurchaseOrderResponseDto updatePurchaseOrder(String orderId, UpdatePurchaseOrderRequestDto request);
 
-    PurchaseOrderResponseDto addOrUpdatePurchaseOrderItem(String orderId, PurchaseOrderItemRequestDto request);
+    PurchaseOrderResponseDto addPurchaseOrderItem(String orderId, PurchaseOrderItemRequestDto request);
+
+    PurchaseOrderResponseDto updatePurchaseOrderItem(String orderId, String itemId, PurchaseOrderItemRequestDto request);
 
     PurchaseOrderResponseDto removePurchaseOrderItem(String orderId, String itemId);
 
