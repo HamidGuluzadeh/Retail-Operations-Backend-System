@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface SupplierService {
 
-    Page<SupplierResponseDto> getSuppliers(SupplierStatus status, String query, Pageable pageable);
+    Page<SupplierResponseDto> getSuppliers(SupplierStatus status, String keyword, Pageable pageable);
 
     SupplierResponseDto getSupplierById(String supplierId);
 
