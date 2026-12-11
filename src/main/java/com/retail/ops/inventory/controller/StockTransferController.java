@@ -61,7 +61,7 @@ public class StockTransferController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER', 'STORE_STAFF')")
-    @Operation(summary = "Yeni transfer sənədinin yaradılması (DRAFT)",
+    @Operation(summary = "Yeni transfer sənədinin yaradılması",
             description = "Göndərən və qəbul edən aktiv mağazalar arasında ilkin DRAFT statusunda stok transfer sənədi yaradır.")
     public ResponseEntity<SuccessDto<StockTransferResponseDto>> createTransfer(@RequestBody @Valid CreateStockTransferRequestDto request) {
         StockTransferResponseDto response = stockTransferService.createTransfer(request);
@@ -104,7 +104,7 @@ public class StockTransferController {
 
     @PostMapping("/{transferId}/approve")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
-    @Operation(summary = "Transfer sənədinin təsdiqlənməsi (APPROVED)",
+    @Operation(summary = "Transfer sənədinin təsdiqlənməsi",
             description = "DRAFT transfer sənədini təsdiqləyir və göndərən mağazanın stokunda müvafiq miqdarları rezervasiya edir.")
     public ResponseEntity<SuccessDto<StockTransferResponseDto>> approveTransfer(@PathVariable String transferId) {
         StockTransferResponseDto response = stockTransferService.approveTransfer(transferId);
@@ -114,7 +114,7 @@ public class StockTransferController {
 
     @PostMapping("/{transferId}/ship")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER', 'STORE_STAFF')")
-    @Operation(summary = "Transferin göndərişə çıxarılması (IN_TRANSIT)",
+    @Operation(summary = "Transferin göndərişə çıxarılması",
             description = "APPROVED transfer üzrə rezervasiyanı açır, göndərən mağazanın stokundan FEFO qaydası ilə TRANSFER_OUT çıxışı edir və sənədi IN_TRANSIT statusuna keçirir.")
     public ResponseEntity<SuccessDto<StockTransferResponseDto>> shipTransfer(@PathVariable String transferId,
                                                                              @RequestBody(required = false) @Valid ShipStockTransferRequestDto request) {
@@ -125,7 +125,7 @@ public class StockTransferController {
 
     @PostMapping("/{transferId}/receive")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER', 'STORE_STAFF')")
-    @Operation(summary = "Transferin qəbul edilməsi (RECEIVED)",
+    @Operation(summary = "Transferin qəbul edilməsi",
             description = "IN_TRANSIT statuslu transferi qəbul edən mağazanın anbarına TRANSFER_IN olaraq mədaxil edir, WAC maya dəyərini yeniləyir və sənədi bağlayır.")
     public ResponseEntity<SuccessDto<StockTransferResponseDto>> receiveTransfer(@PathVariable String transferId,
                                                                                 @RequestBody @Valid ReceiveStockTransferRequestDto request) {
@@ -136,7 +136,7 @@ public class StockTransferController {
 
     @PostMapping("/{transferId}/cancel")
     @PreAuthorize("hasAnyRole('HQ_ADMIN', 'STORE_MANAGER')")
-    @Operation(summary = "Transfer sənədinin ləğv edilməsi (CANCELLED)",
+    @Operation(summary = "Transfer sənədinin ləğv edilməsi",
             description = "DRAFT və ya APPROVED statuslu transferi ləğv edir; əgər sənəd APPROVED idisə, göndərən mağazadakı rezervasiyaları avtomatik azad edir.")
     public ResponseEntity<SuccessDto<StockTransferResponseDto>> cancelTransfer(@PathVariable String transferId,
                                                                                @RequestParam String reason) {
