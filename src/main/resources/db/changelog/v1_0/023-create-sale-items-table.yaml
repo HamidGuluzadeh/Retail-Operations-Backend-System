@@ -1,0 +1,126 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-create-sale-items-table-2026-12-11
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: sale_items
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: transaction_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sale_items_transaction
+                    references: sale_transactions(id)
+
+              - column:
+                  name: product_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sale_items_product
+                    references: products(id)
+
+              - column:
+                  name: store_product_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sale_items_store_product
+                    references: store_products(id)
+
+              - column:
+                  name: scanned_barcode
+                  type: VARCHAR(64)
+
+              - column:
+                  name: quantity
+                  type: NUMERIC(10, 3)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: returned_quantity
+                  type: NUMERIC(10, 3)
+                  defaultValueNumeric: 0.000
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: unit_price
+                  type: NUMERIC(8, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: unit_cost_snapshot
+                  type: NUMERIC(8, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: discount_amount
+                  type: NUMERIC(8, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: tax_rate
+                  type: NUMERIC(5, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: line_total
+                  type: NUMERIC(10, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - createIndex:
+            tableName: sale_items
+            indexName: idx_sale_items_transaction_id
+            columns:
+              - column:
+                  name: transaction_id
+
+        - createIndex:
+            tableName: sale_items
+            indexName: idx_sale_items_product_id
+            columns:
+              - column:
+                  name: product_id

@@ -1,0 +1,146 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-create-sale-transactions-table-2026-12-11
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: sale_transactions
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: receipt_number
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_sale_transactions_receipt
+
+              - column:
+                  name: store_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sale_transactions_store
+                    references: stores(id)
+
+              - column:
+                  name: shift_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sale_transactions_shift
+                    references: cashier_shifts(id)
+
+              - column:
+                  name: cashier_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_sale_transactions_cashier
+                    references: employees(id)
+
+              - column:
+                  name: status
+                  type: VARCHAR(25)
+                  defaultValue: COMPLETED
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: subtotal_amount
+                  type: NUMERIC(10, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: discount_amount
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: tax_amount
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: grand_total
+                  type: NUMERIC(10, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: fiscal_receipt_id
+                  type: VARCHAR(100)
+
+              - column:
+                  name: void_reason
+                  type: VARCHAR(255)
+
+              - column:
+                  name: voided_by
+                  type: VARCHAR(36)
+                  constraints:
+                    foreignKeyName: fk_sale_transactions_voided_by
+                    references: employees(id)
+
+              - column:
+                  name: transacted_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - createIndex:
+            tableName: sale_transactions
+            indexName: idx_sale_transactions_store_id
+            columns:
+              - column:
+                  name: store_id
+
+        - createIndex:
+            tableName: sale_transactions
+            indexName: idx_sale_transactions_shift_id
+            columns:
+              - column:
+                  name: shift_id
+
+        - createIndex:
+            tableName: sale_transactions
+            indexName: idx_sale_transactions_transacted_at
+            columns:
+              - column:
+                  name: transacted_at

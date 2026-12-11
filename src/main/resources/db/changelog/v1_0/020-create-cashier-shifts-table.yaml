@@ -1,0 +1,174 @@
+databaseChangeLog:
+  - changeSet:
+      id: 020-create-cashier-shifts-table-2026-12-11
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: cashier_shifts
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: store_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cashier_shifts_store
+                    references: stores(id)
+
+              - column:
+                  name: register_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cashier_shifts_register
+                    references: cash_registers(id)
+
+              - column:
+                  name: cashier_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cashier_shifts_cashier
+                    references: employees(id)
+
+              - column:
+                  name: closed_by_id
+                  type: VARCHAR(36)
+                  constraints:
+                    foreignKeyName: fk_cashier_shifts_closed_by
+                    references: employees(id)
+
+              - column:
+                  name: shift_number
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_cashier_shifts_number
+
+              - column:
+                  name: status
+                  type: VARCHAR(30)
+                  defaultValue: OPEN
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: opened_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: closed_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: opening_float
+                  type: NUMERIC(10, 2)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: expected_cash
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: counted_cash
+                  type: NUMERIC(10, 2)
+
+              - column:
+                  name: cash_variance
+                  type: NUMERIC(10, 2)
+
+              - column:
+                  name: total_cash_sales
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: total_card_sales
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: total_other_sales
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: total_refunds
+                  type: NUMERIC(10, 2)
+                  defaultValueNumeric: 0.00
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: notes
+                  type: VARCHAR(500)
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - createIndex:
+            tableName: cashier_shifts
+            indexName: idx_cashier_shifts_store_id
+            columns:
+              - column:
+                  name: store_id
+
+        - createIndex:
+            tableName: cashier_shifts
+            indexName: idx_cashier_shifts_register_id
+            columns:
+              - column:
+                  name: register_id
+
+        - createIndex:
+            tableName: cashier_shifts
+            indexName: idx_cashier_shifts_cashier_id
+            columns:
+              - column:
+                  name: cashier_id
+
+        - sql:
+            sql: |
+              CREATE UNIQUE INDEX uk_open_shift_per_register ON cashier_shifts (register_id) WHERE status = 'OPEN';
+              CREATE UNIQUE INDEX uk_open_shift_per_cashier ON cashier_shifts (cashier_id) WHERE status = 'OPEN';

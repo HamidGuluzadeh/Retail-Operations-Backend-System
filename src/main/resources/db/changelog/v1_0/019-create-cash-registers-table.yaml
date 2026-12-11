@@ -1,0 +1,82 @@
+databaseChangeLog:
+  - changeSet:
+      id: 019-create-cash-registers-table-2026-12-11
+      author: Hamid Guluzadeh
+      changes:
+        - createTable:
+            tableName: cash_registers
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(36)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              - column:
+                  name: store_id
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cash_registers_store
+                    references: stores(id)
+
+              - column:
+                  name: register_code
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: fiscal_serial_number
+                  type: VARCHAR(64)
+
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  defaultValue: ACTIVE
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: VARCHAR(36)
+
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+
+              - column:
+                  name: updated_by
+                  type: VARCHAR(36)
+
+        - addUniqueConstraint:
+            tableName: cash_registers
+            columnNames: store_id, register_code
+            constraintName: uk_cash_registers_store_code
+
+        - createIndex:
+            tableName: cash_registers
+            indexName: idx_cash_registers_store_id
+            columns:
+              - column:
+                  name: store_id
