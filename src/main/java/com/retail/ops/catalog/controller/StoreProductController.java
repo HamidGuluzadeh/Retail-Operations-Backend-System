@@ -43,7 +43,7 @@ public class StoreProductController {
     }
 
     @GetMapping("/{storeProductId}")
-    @Operation(summary = "ID 3üzrə mağaza çeşid qeydi",
+    @Operation(summary = "ID üzrə mağaza çeşid qeydi",
             description = "Mağaza-məhsul əlaqə identifikatoru üzrə lokal satış qiyməti, baza qiymət və status məlumatlarını qaytarır.")
     public ResponseEntity<SuccessDto<StoreProductResponseDto>> getStoreProductById(@PathVariable String storeProductId) {
         StoreProductResponseDto response = storeProductService.getStoreProductById(storeProductId);
