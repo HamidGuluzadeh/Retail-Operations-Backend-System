@@ -52,7 +52,7 @@ public class StoreServiceImpl implements StoreService {
 
     @Override
     public StoreResponseDto getStoreByCode(String code) {
-        StoreEntity storeEntity =storeRepository.findByCode(code)
+        StoreEntity storeEntity = storeRepository.findByCode(code.trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Mağaza " + code + " tapılmadı"));
 
         return storeMapper.mapEntityToResponse(storeEntity);
@@ -61,17 +61,20 @@ public class StoreServiceImpl implements StoreService {
     @Override
     @Transactional
     public StoreResponseDto createStore(CreateStoreRequestDto request) {
-        if (storeRepository.existsByCode(request.code().trim().toUpperCase())) {
-            throw new ResourceAlreadyExistsException("Mağaza " + request.code().trim().toUpperCase() + " artıq mövcuddur!");
+        String normalizedCode = request.code().trim().toUpperCase();
+        if (storeRepository.existsByCode(normalizedCode)) {
+            throw new ResourceAlreadyExistsException("Mağaza " + normalizedCode + " artıq mövcuddur!");
         }
 
         StoreEntity storeEntity = storeMapper.mapCreateRequestToEntity(request);
-        storeEntity.setCode(request.code().trim().toUpperCase());
+        storeEntity.setCode(normalizedCode);
+        storeEntity.setName(request.name().trim());
         storeEntity.setStatus(StoreStatus.ACTIVE);
         storeEntity.setCreatedAt(Instant.now());
         storeEntity.setCreatedBy(getAuthCredentials());
 
-        return storeMapper.mapEntityToResponse(storeEntity);
+        StoreEntity savedStore = storeRepository.saveAndFlush(storeEntity);
+        return storeMapper.mapEntityToResponse(savedStore);
     }
 
     @Override
@@ -85,10 +88,14 @@ public class StoreServiceImpl implements StoreService {
         }
 
         storeMapper.updateEntityFromRequest(request, storeEntity);
+        if (request.name() != null && !request.name().isBlank()) {
+            storeEntity.setName(request.name().trim());
+        }
         storeEntity.setUpdatedAt(Instant.now());
         storeEntity.setUpdatedBy(getAuthCredentials());
 
-        return storeMapper.mapEntityToResponse(storeEntity);
+        StoreEntity savedStore = storeRepository.saveAndFlush(storeEntity);
+        return storeMapper.mapEntityToResponse(savedStore);
     }
 
     @Override
@@ -114,7 +121,8 @@ public class StoreServiceImpl implements StoreService {
         storeEntity.setUpdatedAt(Instant.now());
         storeEntity.setUpdatedBy(getAuthCredentials());
 
-        return storeMapper.mapEntityToResponse(storeEntity);
+        StoreEntity savedStore = storeRepository.saveAndFlush(storeEntity);
+        return storeMapper.mapEntityToResponse(savedStore);
     }
 
     private String getAuthCredentials() {

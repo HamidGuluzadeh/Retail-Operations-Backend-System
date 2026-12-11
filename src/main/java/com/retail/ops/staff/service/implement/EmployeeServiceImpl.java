@@ -20,7 +20,6 @@ import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -56,7 +55,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public EmployeeResponseDto createEmployee(CreateEmployeeRequestDto request) {
-        if (employeeRepository.existsByPhoneNumber(request.phoneNumber().trim())) {
+        String normalizedPhone = request.phoneNumber().trim();
+        if (employeeRepository.existsByPhoneNumber(normalizedPhone)) {
             throw new ResourceAlreadyExistsException("Bu telefon nömrəsi artıq qeydiyyatdadır");
         }
 
@@ -69,11 +69,16 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         EmployeeEntity employeeEntity = employeeMapper.mapCreateRequestToEntity(request);
         employeeEntity.setStore(storeEntity);
+        employeeEntity.setFirstName(request.firstName().trim());
+        employeeEntity.setLastName(request.lastName().trim());
+        employeeEntity.setPhoneNumber(normalizedPhone);
+        employeeEntity.setEmail(request.email() != null ? request.email().trim().toLowerCase() : null);
         employeeEntity.setStatus(EmployeeStatus.ACTIVE);
         employeeEntity.setCreatedAt(Instant.now());
         employeeEntity.setCreatedBy(getAuthCredentials());
 
-        return employeeMapper.mapEntityToResponse(employeeEntity);
+        EmployeeEntity savedEmployee = employeeRepository.saveAndFlush(employeeEntity);
+        return employeeMapper.mapEntityToResponse(savedEmployee);
     }
 
     @Override
@@ -86,15 +91,29 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new BadRequestException("İşdən çıxarılmış işçi üzərində əməliyyat aparıla bilməz");
         }
 
-        if (employeeRepository.existsByPhoneNumberAndIdNot(request.phoneNumber(), employeeId)) {
-            throw new ConflictException("Bu telefon nömrəsi başqa işçiyə aiddir");
+        if (request.phoneNumber() != null && !request.phoneNumber().isBlank()) {
+            String normalizedPhone = request.phoneNumber().trim();
+            if (employeeRepository.existsByPhoneNumberAndIdNot(normalizedPhone, employeeId)) {
+                throw new ConflictException("Bu telefon nömrəsi başqa işçiyə aiddir");
+            }
+            employeeEntity.setPhoneNumber(normalizedPhone);
         }
 
         employeeMapper.updateEntityFromRequest(request, employeeEntity);
+        if (request.firstName() != null && !request.firstName().isBlank()) {
+            employeeEntity.setFirstName(request.firstName().trim());
+        }
+        if (request.lastName() != null && !request.lastName().isBlank()) {
+            employeeEntity.setLastName(request.lastName().trim());
+        }
+        if (request.email() != null) {
+            employeeEntity.setEmail(request.email().trim().toLowerCase());
+        }
         employeeEntity.setUpdatedAt(Instant.now());
         employeeEntity.setUpdatedBy(getAuthCredentials());
 
-        return employeeMapper.mapEntityToResponse(employeeEntity);
+        EmployeeEntity savedEmployee = employeeRepository.saveAndFlush(employeeEntity);
+        return employeeMapper.mapEntityToResponse(savedEmployee);
     }
 
     @Override
@@ -122,7 +141,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeEntity.setUpdatedAt(Instant.now());
         employeeEntity.setUpdatedBy(getAuthCredentials());
 
-        return employeeMapper.mapEntityToResponse(employeeEntity);
+        EmployeeEntity savedEmployee = employeeRepository.saveAndFlush(employeeEntity);
+        return employeeMapper.mapEntityToResponse(savedEmployee);
     }
 
     @Override
@@ -143,7 +163,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeEntity.setUpdatedAt(Instant.now());
         employeeEntity.setUpdatedBy(getAuthCredentials());
 
-        return employeeMapper.mapEntityToResponse(employeeEntity);
+        EmployeeEntity savedEmployee = employeeRepository.saveAndFlush(employeeEntity);
+        return employeeMapper.mapEntityToResponse(savedEmployee);
     }
 
     @Override
@@ -164,7 +185,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeEntity.setUpdatedAt(Instant.now());
         employeeEntity.setUpdatedBy(getAuthCredentials());
 
-        return employeeMapper.mapEntityToResponse(employeeEntity);
+        EmployeeEntity savedEmployee = employeeRepository.saveAndFlush(employeeEntity);
+        return employeeMapper.mapEntityToResponse(savedEmployee);
     }
 
     private String getAuthCredentials() {
