@@ -27,7 +27,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Transactional(readOnly = true)
 public class SupplierServiceImpl implements SupplierService {
     SupplierRepository supplierRepository;
     PurchaseOrderRepository purchaseOrderRepository;
