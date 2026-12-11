@@ -25,8 +25,8 @@ public interface StoreInventoryMapper {
     @Mapping(target = "productName", source = "product.name")
     @Mapping(target = "categoryName", source = "product.category.name")
     @Mapping(target = "unitOfMeasure", source = "product.unitOfMeasure")
-    @Mapping(target = "availableQuantity", ignore = true)
-    @Mapping(target = "lowStock", ignore = true)
+    @Mapping(target = "availableQuantity", expression = "java(calculateAvailableQuantity(entity))")
+    @Mapping(target = "lowStock", expression = "java(isLowStock(entity))")
     StoreInventoryResponseDto mapEntityToResponse(StoreInventoryEntity entity);
 
     @Mapping(target = "id", ignore = true)
@@ -71,5 +71,16 @@ public interface StoreInventoryMapper {
                 request.storeId(), request.productId(), request.quantity(), explicitBatchId, false,
                 request.movementType(), referenceType, null, request.reason()
         );
+    }
+
+    default BigDecimal calculateAvailableQuantity(StoreInventoryEntity entity) {
+        BigDecimal onHand = entity.getQuantityOnHand() != null ? entity.getQuantityOnHand() : BigDecimal.ZERO;
+        BigDecimal reserved = entity.getReservedQuantity() != null ? entity.getReservedQuantity() : BigDecimal.ZERO;
+        return onHand.subtract(reserved);
+    }
+
+    default boolean isLowStock(StoreInventoryEntity entity) {
+        BigDecimal minLevel = entity.getMinStockLevel() != null ? entity.getMinStockLevel() : BigDecimal.ZERO;
+        return calculateAvailableQuantity(entity).compareTo(minLevel) <= 0;
     }
 }
