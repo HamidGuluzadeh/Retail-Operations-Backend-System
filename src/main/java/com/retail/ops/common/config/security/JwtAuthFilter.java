@@ -42,7 +42,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         try {
             Claims claims = Jwts.parser()
-                    .verifyWith((SecretKey)jwtService.getSigningKey())
+                    .verifyWith((SecretKey) jwtService.getSigningKey())
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
@@ -51,13 +51,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String username = claims.get("username", String.class);
             String role = claims.get("role", String.class);
 
-            GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
+            if (userId != null && role != null) {
+                GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
 
-            UsernamePasswordAuthenticationToken authenticationToken =
-                    new UsernamePasswordAuthenticationToken(username, role, List.of(authority));
+                UsernamePasswordAuthenticationToken authenticationToken =
+                        new UsernamePasswordAuthenticationToken(userId, username, List.of(authority));
 
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-
+                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+            }
         } catch (Exception exception) {
             SecurityContextHolder.clearContext();
         }

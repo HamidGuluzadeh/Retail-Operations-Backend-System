@@ -163,7 +163,7 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException("Aktiv olmayan istifadəçi şifrə dəyişə bilməz");
         }
 
-        if (!passwordEncoder.matches(request.newPassword(), userEntity.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.oldPassword(), userEntity.getPasswordHash())) {
             throw new BadRequestException("Cari şifrə yanlışdır");
         }
 
@@ -173,7 +173,8 @@ public class UserServiceImpl implements UserService {
 
         userEntity.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userEntity.setUpdatedAt(Instant.now());
-        userEntity.setUpdatedBy(getCurrentAuthenticatedUser().getId());
+        userEntity.setUpdatedBy(userEntity.getId());
+        userRepository.saveAndFlush(userEntity);
 
         refreshTokenRepository.revokeAllActiveTokensByUserId(userEntity.getId(), Instant.now());
     }
