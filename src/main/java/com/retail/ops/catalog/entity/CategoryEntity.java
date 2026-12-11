@@ -30,7 +30,7 @@ public class CategoryEntity {
     String name;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id", nullable = false)
+    @JoinColumn(name = "parent_id")
     CategoryEntity parent;
 
     @Enumerated(EnumType.STRING)

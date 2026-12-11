@@ -91,6 +91,7 @@ public class CategoryController {
         return new ResponseEntity<>(successDto, HttpStatus.OK);
     }
 
+    @PatchMapping("/{categoryId}/status")
     @PreAuthorize("hasRole('HQ_ADMIN')")
     @Operation(summary = "Kateqoriya statusunun dəyişdirilməsi",
             description = "Kateqoriyanın statusunu (ACTIVE, INACTIVE, ARCHIVED) yeniləyir.")
