@@ -43,6 +43,7 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Transactional(readOnly = true)
 public class CashierShiftServiceImpl implements CashierShiftService {
+
     CashierShiftRepository cashierShiftRepository;
     CashRegisterRepository cashRegisterRepository;
     StoreRepository storeRepository;
@@ -68,7 +69,7 @@ public class CashierShiftServiceImpl implements CashierShiftService {
             shifts = cashierShiftRepository.findByStoreId(storeId, pageable);
         }
 
-        return shifts.map(cashierShiftMapper::toResponseDto);
+        return shifts.map(cashierShiftMapper::mapEntityToResponse);
     }
 
     @Override
@@ -76,7 +77,7 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         CashierShiftEntity shift = cashierShiftRepository
                 .findByRegisterIdAndStatus(registerId, ShiftStatus.OPEN)
                 .orElseThrow(() -> new ResourceNotFoundException("Bu kassa üzrə açıq növbə tapılmadı"));
-        return cashierShiftMapper.toResponseDto(shift);
+        return cashierShiftMapper.mapEntityToResponse(shift);
     }
 
     @Override
@@ -84,12 +85,12 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         CashierShiftEntity shift = cashierShiftRepository
                 .findByCashierIdAndStatus(cashierId, ShiftStatus.OPEN)
                 .orElseThrow(() -> new ResourceNotFoundException("Bu kassir üzrə açıq növbə tapılmadı"));
-        return cashierShiftMapper.toResponseDto(shift);
+        return cashierShiftMapper.mapEntityToResponse(shift);
     }
 
     @Override
     public CashierShiftResponseDto getShiftById(String shiftId) {
-        return cashierShiftMapper.toResponseDto(findShiftOrThrow(shiftId));
+        return cashierShiftMapper.mapEntityToResponse(findShiftOrThrow(shiftId));
     }
 
     @Override
@@ -134,24 +135,22 @@ public class CashierShiftServiceImpl implements CashierShiftService {
 
         UserEntity currentUser = resolveCurrentUser();
 
-        CashierShiftEntity shift = CashierShiftEntity.builder()
-                .store(store)
-                .register(register)
-                .cashier(cashier)
-                .shiftNumber(generateShiftNumber(register.getRegisterCode()))
-                .status(ShiftStatus.OPEN)
-                .openedAt(Instant.now())
-                .openingFloat(request.openingFloat())
-                .expectedCash(request.openingFloat())
-                .totalCashSales(BigDecimal.ZERO)
-                .totalCardSales(BigDecimal.ZERO)
-                .totalOtherSales(BigDecimal.ZERO)
-                .totalRefunds(BigDecimal.ZERO)
-                .notes(trimToNull(request.notes()))
-                .createdBy(currentUser != null ? currentUser.getId() : null)
-                .build();
+        CashierShiftEntity shift = cashierShiftMapper.mapCreateRequestToEntity(request);
+        shift.setStore(store);
+        shift.setRegister(register);
+        shift.setCashier(cashier);
+        shift.setShiftNumber(generateShiftNumber(register.getRegisterCode()));
+        shift.setStatus(ShiftStatus.OPEN);
+        shift.setOpenedAt(Instant.now());
+        shift.setExpectedCash(request.openingFloat());
+        shift.setTotalCashSales(BigDecimal.ZERO);
+        shift.setTotalCardSales(BigDecimal.ZERO);
+        shift.setTotalOtherSales(BigDecimal.ZERO);
+        shift.setTotalRefunds(BigDecimal.ZERO);
+        shift.setNotes(trimToNull(request.notes()));
+        shift.setCreatedBy(currentUser != null ? currentUser.getId() : cashier.getId());
 
-        return cashierShiftMapper.toResponseDto(cashierShiftRepository.save(shift));
+        return cashierShiftMapper.mapEntityToResponse(cashierShiftRepository.save(shift));
     }
 
     @Override
@@ -182,9 +181,9 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         shift.setClosedAt(Instant.now());
         shift.setClosedBy(closedBy != null ? closedBy : shift.getCashier());
         shift.setNotes(mergeNotes(shift.getNotes(), request.notes()));
-        shift.setUpdatedBy(currentUser != null ? currentUser.getId() : null);
+        shift.setUpdatedBy(currentUser != null ? currentUser.getId() : shift.getCashier().getId());
 
-        return cashierShiftMapper.toResponseDto(cashierShiftRepository.save(shift));
+        return cashierShiftMapper.mapEntityToResponse(cashierShiftRepository.save(shift));
     }
 
     @Override
@@ -210,9 +209,9 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         String auditNote = "[Fərq təsdiqləndi: " + shift.getCashVariance() + " AZN] " + resolutionNotes.trim();
         shift.setStatus(ShiftStatus.CLOSED);
         shift.setNotes(mergeNotes(shift.getNotes(), auditNote));
-        shift.setUpdatedBy(currentUser != null ? currentUser.getId() : null);
+        shift.setUpdatedBy(currentUser != null ? currentUser.getId() : shift.getCashier().getId());
 
-        return cashierShiftMapper.toResponseDto(cashierShiftRepository.save(shift));
+        return cashierShiftMapper.mapEntityToResponse(cashierShiftRepository.save(shift));
     }
 
     private CashierShiftEntity findShiftOrThrow(String shiftId) {
