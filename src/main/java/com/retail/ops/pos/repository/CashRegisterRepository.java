@@ -15,6 +15,9 @@ import java.util.Optional;
 public interface CashRegisterRepository extends JpaRepository<CashRegisterEntity, String> {
 
     @EntityGraph(attributePaths = {"store"})
+    Optional<CashRegisterEntity> findWithStoreById(String id);
+
+    @EntityGraph(attributePaths = {"store"})
     Optional<CashRegisterEntity> findByStoreIdAndRegisterCode(String storeId, String registerCode);
 
     boolean existsByStoreIdAndRegisterCode(String storeId, String registerCode);

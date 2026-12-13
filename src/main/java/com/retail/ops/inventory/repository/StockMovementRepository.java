@@ -11,9 +11,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface StockMovementRepository extends JpaRepository<StockMovementEntity, String> {
+
+    @EntityGraph(attributePaths = {"batch"})
+    List<StockMovementEntity> findAllByReferenceTypeAndReferenceIdAndProductIdOrderByCreatedAtAsc(
+            StockReferenceType referenceType,
+            String referenceId,
+            String productId
+    );
+
+    @EntityGraph(attributePaths = {"batch"})
+    List<StockMovementEntity> findAllByReferenceTypeAndReferenceIdInAndProductIdOrderByCreatedAtAsc(
+            StockReferenceType referenceType,
+            Collection<String> referenceIds,
+            String productId
+    );
 
     @EntityGraph(attributePaths = {"store", "product", "batch"})
     List<StockMovementEntity> findAllByReferenceTypeAndReferenceIdOrderByCreatedAtAsc(
@@ -28,8 +43,8 @@ public interface StockMovementRepository extends JpaRepository<StockMovementEnti
               AND (:productId IS NULL OR sm.product.id = :productId)
               AND (:movementType IS NULL OR sm.movementType = :movementType)
               AND (:referenceType IS NULL OR sm.referenceType = :referenceType)
-              AND (:fromDate IS NULL OR sm.createdAt >= :fromDate)
-              AND (:toDate IS NULL OR sm.createdAt <= :toDate)
+              AND sm.createdAt >= COALESCE(:fromDate, sm.createdAt)
+              AND sm.createdAt <= COALESCE(:toDate, sm.createdAt)
             """)
     Page<StockMovementEntity> searchMovements(
             @Param("storeId") String storeId,

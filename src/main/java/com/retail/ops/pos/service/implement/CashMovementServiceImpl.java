@@ -15,6 +15,7 @@ import com.retail.ops.pos.repository.CashMovementRepository;
 import com.retail.ops.pos.repository.CashierShiftRepository;
 import com.retail.ops.pos.service.CashMovementService;
 import com.retail.ops.staff.entity.EmployeeEntity;
+import com.retail.ops.staff.model.EmployeeRole;
 import com.retail.ops.staff.model.EmployeeStatus;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -72,7 +73,7 @@ public class CashMovementServiceImpl implements CashMovementService {
 
         String actorId = currentUser != null ? currentUser.getId() : performer.getId();
         shift.setUpdatedBy(actorId);
-        cashierShiftRepository.save(shift);
+        cashierShiftRepository.saveAndFlush(shift);
 
         CashMovementEntity movement = cashMovementMapper.mapCreateRequestToEntity(request);
         movement.setShift(shift);
@@ -90,8 +91,12 @@ public class CashMovementServiceImpl implements CashMovementService {
             if (employee.getStatus() != EmployeeStatus.ACTIVE) {
                 throw new ConflictException("Passiv işçi kassa əməliyyatı apara bilməz");
             }
-            if (!employee.getStore().getId().equals(shift.getStore().getId())) {
+            if (employee.getRole() != EmployeeRole.HQ_ADMIN
+                    && !employee.getStore().getId().equals(shift.getStore().getId())) {
                 throw new ConflictException("İşçi bu mağazaya aid deyil");
+            }
+            if (employee.getRole() == EmployeeRole.CASHIER && !employee.getId().equals(shift.getCashier().getId())) {
+                throw new ConflictException("Kassir yalnız öz növbəsində nağd pul hərəkəti apara bilər");
             }
             return employee;
         }
@@ -99,7 +104,12 @@ public class CashMovementServiceImpl implements CashMovementService {
     }
 
     private EmployeeEntity resolveApprover(CashMovementType movementType, EmployeeEntity performer) {
-        if (movementType == CashMovementType.SAFE_DROP || movementType == CashMovementType.PAY_OUT) {
+        boolean isManager = performer.getRole() == EmployeeRole.STORE_MANAGER
+                || performer.getRole() == EmployeeRole.HQ_ADMIN;
+        if (movementType == CashMovementType.PAY_OUT && !isManager) {
+            throw new ConflictException("Kassadan məxaric (PAY_OUT) yalnız mağaza meneceri tərəfindən icra edilə bilər");
+        }
+        if ((movementType == CashMovementType.SAFE_DROP || movementType == CashMovementType.PAY_OUT) && isManager) {
             return performer;
         }
         return null;
@@ -107,10 +117,11 @@ public class CashMovementServiceImpl implements CashMovementService {
 
     private UserEntity resolveCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
             return null;
         }
-        return userRepository.findByUsername(authentication.getName()).orElse(null);
+        return userRepository.findWithEmployeeById(authentication.getName()).orElse(null);
     }
 
 }

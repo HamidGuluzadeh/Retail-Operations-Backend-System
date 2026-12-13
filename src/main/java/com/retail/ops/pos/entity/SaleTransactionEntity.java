@@ -67,7 +67,7 @@ public class SaleTransactionEntity {
     String voidReason;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "voided_by_id")
+    @JoinColumn(name = "voided_by")
     EmployeeEntity voidedBy;
 
     @Column(name = "transacted_at", nullable = false)

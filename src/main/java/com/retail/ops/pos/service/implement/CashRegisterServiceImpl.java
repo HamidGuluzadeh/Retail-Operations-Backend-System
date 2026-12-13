@@ -1,7 +1,6 @@
 package com.retail.ops.pos.service.implement;
 
-import com.retail.ops.auth.entity.UserEntity;
-import com.retail.ops.auth.repository.UserRepository;
+import com.retail.ops.common.exception.BadRequestException;
 import com.retail.ops.common.exception.ConflictException;
 import com.retail.ops.common.exception.ResourceNotFoundException;
 import com.retail.ops.pos.dto.request.CreateCashRegisterRequestDto;
@@ -37,7 +36,6 @@ public class CashRegisterServiceImpl implements CashRegisterService {
     CashRegisterRepository cashRegisterRepository;
     CashierShiftRepository cashierShiftRepository;
     StoreRepository storeRepository;
-    UserRepository userRepository;
     CashRegisterMapper cashRegisterMapper;
 
     @Override
@@ -124,6 +122,9 @@ public class CashRegisterServiceImpl implements CashRegisterService {
     @Override
     @Transactional
     public CashRegisterResponseDto changeStatus(String registerId, RegisterStatus status) {
+        if (status == null) {
+            throw new BadRequestException("Kassa statusu boş ola bilməz");
+        }
         CashRegisterEntity register = findRegisterOrThrow(registerId);
 
         if (register.getStatus() == status) {
@@ -141,7 +142,7 @@ public class CashRegisterServiceImpl implements CashRegisterService {
     }
 
     private CashRegisterEntity findRegisterOrThrow(String registerId) {
-        return cashRegisterRepository.findById(registerId)
+        return cashRegisterRepository.findWithStoreById(registerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kassa tapılmadı"));
     }
 
@@ -170,11 +171,11 @@ public class CashRegisterServiceImpl implements CashRegisterService {
 
     private String resolveCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return null;
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            return "SYSTEM";
         }
-        return userRepository.findByUsername(authentication.getName())
-                .map(UserEntity::getId)
-                .orElse(null);
+        String name = authentication.getName();
+        return name.length() <= 36 ? name : name.substring(0, 36);
     }
 }

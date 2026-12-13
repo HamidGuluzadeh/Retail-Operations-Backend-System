@@ -33,6 +33,9 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
             Pageable pageable
     );
 
+    @EntityGraph(attributePaths = {"employee", "employee.store"})
+    Optional<UserEntity> findWithEmployeeById(String id);
+
     boolean existsByUsername(String username);
 
     boolean existsByEmployeeId(String employeeId);
