@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="az">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="'Satış çeki ' + ${sale.receiptNumber}">Satış çeki</title>
+    <style th:replace="~{pdf/fragments/layout :: styles}"></style>
+</head>
+<body th:class="${thermal} ? 'thermal' : 'a4'">
+
+<div th:replace="~{pdf/fragments/layout :: store-header}"></div>
+<div class="title center">SATIŞ ÇEKİ</div>
+
+<table class="meta">
+    <tr><td class="label">Çek №</td><td class="bold" th:text="${sale.receiptNumber}">RCP</td></tr>
+    <tr><td class="label">Tarix</td><td th:text="${fmt.dateTime(sale.transactedAt)}">tarix</td></tr>
+    <tr><td class="label">Kassa</td><td th:text="${shift.registerCode}">POS-01</td></tr>
+    <tr><td class="label">Növbə</td><td th:text="${sale.shiftNumber}">SHF</td></tr>
+    <tr><td class="label">Kassir</td><td th:text="${fmt.orDash(sale.cashierName)}">Kassir</td></tr>
+    <tr th:if="${sale.fiscalReceiptId != null}">
+        <td class="label">Fiskal çek ID</td><td th:text="${sale.fiscalReceiptId}">fiskal</td>
+    </tr>
+</table>
+
+<div class="banner" th:if="${sale.status.name() == 'VOIDED'}">
+    <div>ÇEK LƏĞV EDİLİB</div>
+    <div class="small" style="font-weight: normal;" th:text="'Səbəb: ' + ${fmt.orDash(sale.voidReason)}">Səbəb</div>
+    <div class="small" style="font-weight: normal;" th:text="'Ləğv edən: ' + ${fmt.orDash(sale.voidedByName)}">Ləğv edən</div>
+</div>
+
+<!--/* Lent kağızı: hər məhsul iki sətirdə */-->
+<th:block th:if="${thermal}">
+    <div class="sep"></div>
+    <table>
+        <th:block th:each="item : ${sale.items}">
+            <tr><td colspan="2" class="item-name" th:text="${item.productName}">Məhsul</td></tr>
+            <tr>
+                <td th:text="${fmt.quantity(item.quantity)} + ' ' + ${labels.unit(item.unitOfMeasure)} + ' × ' + ${fmt.money(item.unitPrice)}
+                             + '   ƏDV ' + ${fmt.percent(item.taxRate)}">3 əd × 2.00</td>
+                <td class="right nowrap" th:text="${fmt.money(item.lineTotal)}">6.00</td>
+            </tr>
+            <tr th:if="${item.discountAmount.signum() > 0}">
+                <td class="muted">Endirim</td>
+                <td class="right nowrap muted" th:text="${fmt.negativeMoney(item.discountAmount)}">-0.30</td>
+            </tr>
+            <tr th:if="${item.returnedQuantity.signum() > 0}">
+                <td colspan="2" class="muted"
+                    th:text="'Qaytarılıb: ' + ${fmt.quantity(item.returnedQuantity)} + ' ' + ${labels.unit(item.unitOfMeasure)}">Qaytarılıb</td>
+            </tr>
+        </th:block>
+    </table>
+    <div class="sep"></div>
+</th:block>
+
+<!--/* A4: cədvəl */-->
+<table class="items-a4" th:unless="${thermal}" style="margin-top: 3mm;">
+    <thead>
+    <tr>
+        <th>№</th>
+        <th>Məhsul</th>
+        <th class="right">Miqdar</th>
+        <th class="right">Qiymət</th>
+        <th class="right">Endirim</th>
+        <th class="right">ƏDV</th>
+        <th class="right">Məbləğ</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="item, stat : ${sale.items}">
+        <td th:text="${stat.count}">1</td>
+        <td>
+            <div th:text="${item.productName}">Məhsul</div>
+            <div class="muted small" th:text="${item.productSku}">SKU</div>
+            <div class="muted small" th:if="${item.returnedQuantity.signum() > 0}"
+                 th:text="'Qaytarılıb: ' + ${fmt.quantity(item.returnedQuantity)} + ' ' + ${labels.unit(item.unitOfMeasure)}">Qaytarılıb</div>
+        </td>
+        <td class="right nowrap" th:text="${fmt.quantity(item.quantity)} + ' ' + ${labels.unit(item.unitOfMeasure)}">3 əd</td>
+        <td class="right nowrap" th:text="${fmt.money(item.unitPrice)}">2.00</td>
+        <td class="right nowrap" th:text="${item.discountAmount.signum() > 0} ? ${fmt.negativeMoney(item.discountAmount)} : '—'">—</td>
+        <td class="right nowrap" th:text="${fmt.percent(item.taxRate)}">18%</td>
+        <td class="right nowrap" th:text="${fmt.money(item.lineTotal)}">6.00</td>
+    </tr>
+    </tbody>
+</table>
+
+<div class="totals-box">
+<table class="totals" th:with="totalDiscount=${lineDiscountTotal.add(sale.discountAmount)}">
+    <tr th:if="${totalDiscount.signum() > 0}">
+        <td>Endirimsiz cəm</td>
+        <td class="right" th:text="${fmt.money(sale.subtotalAmount.add(lineDiscountTotal))}">12.25</td>
+    </tr>
+    <tr th:if="${lineDiscountTotal.signum() > 0}">
+        <td>Məhsul endirimləri</td>
+        <td class="right" th:text="${fmt.negativeMoney(lineDiscountTotal)}">-0.30</td>
+    </tr>
+    <tr th:if="${sale.discountAmount.signum() > 0}">
+        <td>Çek endirimi</td>
+        <td class="right" th:text="${fmt.negativeMoney(sale.discountAmount)}">-0.50</td>
+    </tr>
+    <tr class="grand">
+        <td>YEKUN</td>
+        <td class="right" th:text="${fmt.money(sale.grandTotal)} + ' AZN'">11.45</td>
+    </tr>
+    <tr>
+        <td class="muted">o cümlədən ƏDV</td>
+        <td class="right muted" th:text="${fmt.money(sale.taxAmount)}">1.74</td>
+    </tr>
+</table>
+</div>
+
+<div class="section-title">Ödəniş</div>
+<div class="totals-box" style="margin-top: 0;">
+<table>
+    <th:block th:each="payment : ${sale.payments}">
+        <tr>
+            <td class="bold" th:text="${labels.paymentMethod(payment.paymentMethod)}">Nağd</td>
+            <td class="right bold" th:text="${fmt.money(payment.amount)}">6.45</td>
+        </tr>
+        <tr th:if="${payment.paymentMethod.name() == 'CASH' and payment.tenderedAmount != null}">
+            <td class="muted">Verilən məbləğ</td>
+            <td class="right muted" th:text="${fmt.money(payment.tenderedAmount)}">10.00</td>
+        </tr>
+        <tr th:if="${payment.changeAmount != null and payment.changeAmount.signum() > 0}">
+            <td class="muted">Qaytarılan qalıq</td>
+            <td class="right muted" th:text="${fmt.money(payment.changeAmount)}">3.55</td>
+        </tr>
+        <tr th:if="${payment.externalReference != null}">
+            <td class="muted">Əməliyyat №</td>
+            <td class="right muted" th:text="${payment.externalReference}">ref</td>
+        </tr>
+    </th:block>
+</table>
+</div>
+
+<div class="note" th:if="${hasReturns}"
+     th:text="'Bu çek üzrə qaytarma edilib. Status: ' + ${labels.saleStatus(sale.status)}">Qaytarma</div>
+
+<div class="qr">
+    <img th:src="${qrCode}" alt="QR"/>
+    <div class="small" th:text="${sale.receiptNumber}">RCP</div>
+</div>
+
+<div class="footer bold" th:text="${footer}">Təşəkkür edirik</div>
+<div th:replace="~{pdf/fragments/layout :: printed-at}"></div>
+
+</body>
+</html>

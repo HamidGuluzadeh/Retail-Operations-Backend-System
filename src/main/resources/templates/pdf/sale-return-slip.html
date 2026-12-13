@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="az">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="'Qaytarma qəbzi ' + ${saleReturn.returnNumber}">Qaytarma qəbzi</title>
+    <style th:replace="~{pdf/fragments/layout :: styles}"></style>
+</head>
+<body th:class="${thermal} ? 'thermal' : 'a4'">
+
+<div th:replace="~{pdf/fragments/layout :: store-header}"></div>
+<div class="title center">QAYTARMA QƏBZİ</div>
+
+<table class="meta">
+    <tr><td class="label">Qaytarma №</td><td class="bold" th:text="${saleReturn.returnNumber}">RET</td></tr>
+    <tr><td class="label">Tarix</td><td th:text="${fmt.dateTime(saleReturn.returnedAt)}">tarix</td></tr>
+    <tr><td class="label">Orijinal çek №</td><td th:text="${saleReturn.originalReceiptNumber}">RCP</td></tr>
+    <tr><td class="label">Çekin tarixi</td><td th:text="${fmt.dateTime(originalSale.transactedAt)}">tarix</td></tr>
+    <tr><td class="label">Kassa</td><td th:text="${shift.registerCode}">POS-01</td></tr>
+    <tr><td class="label">Növbə</td><td th:text="${saleReturn.shiftNumber}">SHF</td></tr>
+    <tr><td class="label">Kassir</td><td th:text="${fmt.orDash(saleReturn.processedByName)}">Kassir</td></tr>
+    <tr><td class="label">Təsdiq edən</td><td th:text="${fmt.orDash(saleReturn.approvedByName)}">Menecer</td></tr>
+    <tr><td class="label">Səbəb</td><td class="bold" th:text="${labels.returnReason(saleReturn.reason)}">Səbəb</td></tr>
+</table>
+
+<th:block th:if="${thermal}">
+    <div class="sep"></div>
+    <table>
+        <th:block th:each="item : ${saleReturn.items}">
+            <tr><td colspan="2" class="item-name" th:text="${item.productName}">Məhsul</td></tr>
+            <tr>
+                <td th:text="${fmt.quantity(item.quantity)} + ' ' + ${labels.unit(item.unitOfMeasure)}">1 əd</td>
+                <td class="right nowrap" th:text="${fmt.money(item.refundAmount)}">1.82</td>
+            </tr>
+            <tr><td colspan="2" class="muted" th:text="${labels.disposition(item.disposition)}">Satışa qaytarıldı</td></tr>
+        </th:block>
+    </table>
+    <div class="sep"></div>
+</th:block>
+
+<table class="items-a4" th:unless="${thermal}" style="margin-top: 3mm;">
+    <thead>
+    <tr>
+        <th>№</th>
+        <th>Məhsul</th>
+        <th class="right">Miqdar</th>
+        <th>Məhsulun vəziyyəti</th>
+        <th class="right">Qaytarılan məbləğ</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="item, stat : ${saleReturn.items}">
+        <td th:text="${stat.count}">1</td>
+        <td>
+            <div th:text="${item.productName}">Məhsul</div>
+            <div class="muted small" th:text="${item.productSku}">SKU</div>
+        </td>
+        <td class="right nowrap" th:text="${fmt.quantity(item.quantity)} + ' ' + ${labels.unit(item.unitOfMeasure)}">1 əd</td>
+        <td th:text="${labels.disposition(item.disposition)}">Satışa qaytarıldı</td>
+        <td class="right nowrap" th:text="${fmt.money(item.refundAmount)}">1.82</td>
+    </tr>
+    </tbody>
+</table>
+
+<div class="totals-box">
+<table class="totals">
+    <tr class="grand">
+        <td class="nowrap">QAYTARILAN MƏBLƏĞ</td>
+        <td class="right nowrap" th:text="${fmt.money(saleReturn.totalRefundAmount)} + ' AZN'">1.82</td>
+    </tr>
+    <tr>
+        <td>Qaytarma üsulu</td>
+        <td class="right bold" th:text="${labels.paymentMethod(saleReturn.refundMethod)}">Nağd</td>
+    </tr>
+</table>
+</div>
+
+<div class="note" th:if="${saleReturn.notes != null}" th:text="'Qeyd: ' + ${saleReturn.notes}">Qeyd</div>
+
+<div class="small" style="margin-top: 3mm;">
+    Yuxarıda göstərilən məhsulları qaytardım və qaytarılan məbləği tam həcmdə aldım.
+    Məhsula dair əlavə iddiam yoxdur.
+</div>
+
+<!--/* İmzalar: lentdə alt-alta, A4-də yan-yana */-->
+<th:block th:if="${thermal}">
+    <div th:replace="~{pdf/fragments/layout :: signature('Müştəri (ad, soyad, imza)', null)}"></div>
+    <div th:replace="~{pdf/fragments/layout :: signature('Kassir', ${saleReturn.processedByName})}"></div>
+    <div th:replace="~{pdf/fragments/layout :: signature('Təsdiq edən menecer', ${saleReturn.approvedByName})}"></div>
+</th:block>
+<table class="signatures" th:unless="${thermal}" style="margin-top: 4mm;">
+    <tr>
+        <td style="width: 33%;"><div th:replace="~{pdf/fragments/layout :: signature('Müştəri (ad, soyad, imza)', null)}"></div></td>
+        <td style="width: 33%;"><div th:replace="~{pdf/fragments/layout :: signature('Kassir', ${saleReturn.processedByName})}"></div></td>
+        <td style="width: 34%;"><div th:replace="~{pdf/fragments/layout :: signature('Təsdiq edən menecer', ${saleReturn.approvedByName})}"></div></td>
+    </tr>
+</table>
+
+<div class="qr">
+    <img th:src="${qrCode}" alt="QR"/>
+    <div class="small" th:text="${saleReturn.returnNumber}">RET</div>
+</div>
+<div th:replace="~{pdf/fragments/layout :: printed-at}"></div>
+
+</body>
+</html>

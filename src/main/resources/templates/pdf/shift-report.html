@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="az">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="(${interim} ? 'X-hesabat ' : 'Z-hesabat ') + ${shift.shiftNumber}">Z-hesabat</title>
+    <style th:replace="~{pdf/fragments/layout :: styles}"></style>
+</head>
+<body th:class="${thermal} ? 'thermal' : 'a4'">
+
+<div th:replace="~{pdf/fragments/layout :: store-header}"></div>
+<div class="title center" th:text="${interim} ? 'X-HESABAT' : 'Z-HESABAT'">Z-HESABAT</div>
+<div class="subtitle center" th:text="${interim} ? 'Aralıq hesabat — növbə hələ açıqdır' : 'Növbənin bağlanış hesabatı'">alt başlıq</div>
+
+<table class="meta">
+    <tr><td class="label">Növbə №</td><td class="bold" th:text="${shift.shiftNumber}">SHF</td></tr>
+    <tr><td class="label">Kassa</td><td th:text="${shift.registerCode}">POS-01</td></tr>
+    <tr><td class="label">Kassir</td><td th:text="${fmt.orDash(shift.cashierName)}">Kassir</td></tr>
+    <tr><td class="label">Açılıb</td><td th:text="${fmt.dateTime(shift.openedAt)}">tarix</td></tr>
+    <tr th:unless="${interim}"><td class="label">Bağlanıb</td><td th:text="${fmt.dateTime(shift.closedAt)}">tarix</td></tr>
+    <tr th:unless="${interim}"><td class="label">Bağlayan</td><td th:text="${fmt.orDash(shift.closedByName)}">ad</td></tr>
+    <tr><td class="label">Status</td><td th:text="${labels.shiftStatus(shift.status)}">status</td></tr>
+</table>
+
+<div class="section-title">SATIŞLAR</div>
+<table class="totals">
+    <tr><td>Satış çeklərinin sayı</td><td class="right" th:text="${saleCount}">2</td></tr>
+    <tr><td>Ümumi satış</td><td class="right" th:text="${fmt.money(grossSales)}">0.00</td></tr>
+    <tr><td class="muted">o cümlədən endirimlər</td><td class="right muted" th:text="${fmt.money(discounts)}">0.00</td></tr>
+    <tr><td class="muted">o cümlədən ƏDV</td><td class="right muted" th:text="${fmt.money(tax)}">0.00</td></tr>
+    <tr><td th:text="'Qaytarmalar (' + ${refundCount} + ' akt)'">Qaytarmalar</td>
+        <td class="right" th:text="${fmt.negativeMoney(refundTotal)}">0.00</td></tr>
+    <tr class="grand"><td>XALİS SATIŞ</td><td class="right nowrap" th:text="${fmt.money(netSales)} + ' AZN'">0.00</td></tr>
+    <tr><td class="muted" th:text="'Ləğv edilmiş çeklər (' + ${voidedCount} + ' ədəd)'">Ləğv</td>
+        <td class="right muted" th:text="${fmt.money(voidedTotal)}">0.00</td></tr>
+</table>
+<div class="muted small">Ləğv edilmiş çeklər ümumi satışa daxil deyil.</div>
+
+<div class="section-title">ÖDƏNİŞ ÜSULLARI ÜZRƏ SATIŞ</div>
+<table class="totals">
+    <tr th:if="${payments.isEmpty()}"><td class="muted" colspan="2">Ödəniş yoxdur</td></tr>
+    <tr th:each="payment : ${payments}">
+        <td th:text="${labels.paymentMethod(payment.paymentMethod)} + ' (' + ${payment.operationCount} + ')'">Nağd</td>
+        <td class="right" th:text="${fmt.money(payment.amount)}">0.00</td>
+    </tr>
+    <tr class="subtotal"><td>Cəmi</td><td class="right" th:text="${fmt.money(paymentsTotal)}">0.00</td></tr>
+</table>
+
+<th:block th:unless="${refunds.isEmpty()}">
+    <div class="section-title">QAYTARMALAR ÜSUL ÜZRƏ</div>
+    <table class="totals">
+        <tr th:each="refund : ${refunds}">
+            <td th:text="${labels.paymentMethod(refund.paymentMethod)} + ' (' + ${refund.operationCount} + ')'">Nağd</td>
+            <td class="right" th:text="${fmt.negativeMoney(refund.amount)}">0.00</td>
+        </tr>
+    </table>
+</th:block>
+
+<div class="section-title">NAĞD PUL</div>
+<table class="totals">
+    <tr><td>Açılış qalığı</td><td class="right" th:text="${fmt.money(shift.openingFloat)}">100.00</td></tr>
+    <tr><td>+ Nağd satışlar</td><td class="right" th:text="${fmt.money(shift.totalCashSales)}">0.00</td></tr>
+    <tr><td>− Nağd qaytarmalar</td><td class="right" th:text="${fmt.negativeMoney(cashRefunds)}">0.00</td></tr>
+    <tr><td>+ Kassaya mədaxil</td><td class="right" th:text="${fmt.money(floatIn)}">0.00</td></tr>
+    <tr><td>− Seyfə təhvil</td><td class="right" th:text="${fmt.negativeMoney(safeDrop)}">0.00</td></tr>
+    <tr><td>− Kassadan məxaric</td><td class="right" th:text="${fmt.negativeMoney(payOut)}">0.00</td></tr>
+    <tr class="subtotal"><td>Kassada olmalı olan nağd</td><td class="right" th:text="${fmt.money(shift.expectedCash)}">0.00</td></tr>
+    <th:block th:unless="${interim}">
+        <tr><td>Sayılmış nağd</td><td class="right" th:text="${fmt.money(shift.countedCash)}">0.00</td></tr>
+        <tr class="grand">
+            <td th:text="${shift.cashVariance == null or shift.cashVariance.signum() == 0} ? 'KASSA FƏRQİ'
+                         : (${shift.cashVariance.signum() > 0} ? 'KASSA FƏRQİ (artıq)' : 'KASSA FƏRQİ (çatışmazlıq)')">KASSA FƏRQİ</td>
+            <td class="right nowrap" th:text="${fmt.signedMoney(shift.cashVariance)}">0.00</td>
+        </tr>
+    </th:block>
+</table>
+
+<div class="section-title">KASSA ƏMƏLİYYATLARI</div>
+<div class="muted" th:if="${cashMovements.isEmpty()}">Növbə ərzində kassa əməliyyatı olmayıb</div>
+<th:block th:unless="${cashMovements.isEmpty()}">
+    <table th:if="${thermal}">
+        <th:block th:each="movement : ${cashMovements}">
+            <tr>
+                <td class="bold" th:text="${labels.cashMovementType(movement.movementType)}">Növ</td>
+                <td class="right bold nowrap"
+                    th:text="${movement.movementType.name() == 'FLOAT_IN'} ? ${fmt.money(movement.amount)} : ${fmt.negativeMoney(movement.amount)}">0.00</td>
+            </tr>
+            <tr><td colspan="2" class="muted"
+                    th:text="${fmt.dateTime(movement.createdAt)} + ' · ' + ${fmt.orDash(movement.performedByName)}
+                             + (${movement.approvedByName != null} ? ' · təsdiq: ' + ${movement.approvedByName} : '')">detallar</td></tr>
+            <tr th:if="${movement.reason != null}"><td colspan="2" class="muted" th:text="${movement.reason}">səbəb</td></tr>
+        </th:block>
+    </table>
+    <table class="items-a4" th:unless="${thermal}">
+        <thead>
+        <tr><th>Vaxt</th><th>Növ</th><th>Səbəb</th><th>İcra edən</th><th>Təsdiq edən</th><th class="right">Məbləğ</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="movement : ${cashMovements}">
+            <td class="nowrap" th:text="${fmt.dateTime(movement.createdAt)}">vaxt</td>
+            <td th:text="${labels.cashMovementType(movement.movementType)}">növ</td>
+            <td th:text="${fmt.orDash(movement.reason)}">səbəb</td>
+            <td th:text="${fmt.orDash(movement.performedByName)}">ad</td>
+            <td th:text="${fmt.orDash(movement.approvedByName)}">ad</td>
+            <td class="right nowrap"
+                th:text="${movement.movementType.name() == 'FLOAT_IN'} ? ${fmt.money(movement.amount)} : ${fmt.negativeMoney(movement.amount)}">0.00</td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+
+<div class="note" th:if="${shift.notes != null}" th:text="'Qeyd: ' + ${shift.notes}">Qeyd</div>
+
+<th:block th:if="${thermal}">
+    <div th:replace="~{pdf/fragments/layout :: signature('Kassir', ${shift.cashierName})}"></div>
+    <div th:replace="~{pdf/fragments/layout :: signature('Mağaza meneceri', null)}"></div>
+</th:block>
+<table class="signatures" th:unless="${thermal}" style="margin-top: 6mm;">
+    <tr>
+        <td style="width: 50%;"><div th:replace="~{pdf/fragments/layout :: signature('Kassir', ${shift.cashierName})}"></div></td>
+        <td style="width: 50%;"><div th:replace="~{pdf/fragments/layout :: signature('Mağaza meneceri', null)}"></div></td>
+    </tr>
+</table>
+
+<div th:replace="~{pdf/fragments/layout :: printed-at}"></div>
+
+</body>
+</html>

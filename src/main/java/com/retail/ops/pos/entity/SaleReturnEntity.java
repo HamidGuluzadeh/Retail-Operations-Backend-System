@@ -43,11 +43,11 @@ public class SaleReturnEntity {
     CashierShiftEntity shift;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "processed_by_id", nullable = false)
+    @JoinColumn(name = "processed_by", nullable = false)
     EmployeeEntity processedBy;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "approved_by_id", nullable = false)
+    @JoinColumn(name = "approved_by", nullable = false)
     EmployeeEntity approvedBy;
 
     @Enumerated(EnumType.STRING)

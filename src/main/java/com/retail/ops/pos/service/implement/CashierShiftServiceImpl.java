@@ -2,6 +2,7 @@ package com.retail.ops.pos.service.implement;
 
 import com.retail.ops.auth.entity.UserEntity;
 import com.retail.ops.auth.repository.UserRepository;
+import com.retail.ops.common.exception.BadRequestException;
 import com.retail.ops.common.exception.ConflictException;
 import com.retail.ops.common.exception.ResourceNotFoundException;
 import com.retail.ops.pos.dto.request.CloseShiftRequestDto;
@@ -17,6 +18,7 @@ import com.retail.ops.pos.repository.CashierShiftRepository;
 import com.retail.ops.pos.service.CashierShiftService;
 import com.retail.ops.staff.entity.EmployeeEntity;
 import com.retail.ops.staff.entity.StoreEntity;
+import com.retail.ops.staff.model.EmployeeRole;
 import com.retail.ops.staff.model.EmployeeStatus;
 import com.retail.ops.staff.model.StoreStatus;
 import com.retail.ops.staff.repository.EmployeeRepository;
@@ -59,17 +61,12 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         if (!storeRepository.existsById(storeId)) {
             throw new ResourceNotFoundException("Mağaza tapılmadı");
         }
-
-        Page<CashierShiftEntity> shifts;
-        if (status != null) {
-            shifts = cashierShiftRepository.findByStoreIdAndStatus(storeId, status, pageable);
-        } else if (from != null && to != null) {
-            shifts = cashierShiftRepository.findByStoreIdAndOpenedAtBetween(storeId, from, to, pageable);
-        } else {
-            shifts = cashierShiftRepository.findByStoreId(storeId, pageable);
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BadRequestException("Başlanğıc tarixi son tarixdən sonra ola bilməz");
         }
 
-        return shifts.map(cashierShiftMapper::mapEntityToResponse);
+        return cashierShiftRepository.searchShifts(storeId, status, from, to, pageable)
+                .map(cashierShiftMapper::mapEntityToResponse);
     }
 
     @Override
@@ -134,6 +131,11 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         }
 
         UserEntity currentUser = resolveCurrentUser();
+        EmployeeEntity operator = currentUser != null ? currentUser.getEmployee() : null;
+        if (operator != null && operator.getRole() == EmployeeRole.CASHIER
+                && !operator.getId().equals(cashier.getId())) {
+            throw new ConflictException("Kassir yalnız öz adına növbə aça bilər");
+        }
 
         CashierShiftEntity shift = cashierShiftMapper.mapCreateRequestToEntity(request);
         shift.setStore(store);
@@ -165,8 +167,14 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         UserEntity currentUser = resolveCurrentUser();
         EmployeeEntity closedBy = currentUser != null ? currentUser.getEmployee() : null;
 
-        if (closedBy != null && !closedBy.getStore().getId().equals(shift.getStore().getId())) {
+        if (closedBy != null && closedBy.getRole() != EmployeeRole.HQ_ADMIN
+                && !closedBy.getStore().getId().equals(shift.getStore().getId())) {
             throw new ConflictException("Başqa mağazanın əməkdaşı bu növbəni bağlaya bilməz");
+        }
+
+        if (closedBy != null && closedBy.getRole() == EmployeeRole.CASHIER
+                && !closedBy.getId().equals(shift.getCashier().getId())) {
+            throw new ConflictException("Kassir yalnız öz növbəsini bağlaya bilər");
         }
 
         BigDecimal countedCash = request.countedCash();
@@ -196,13 +204,14 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         }
 
         if (resolutionNotes == null || resolutionNotes.isBlank()) {
-            throw new ConflictException("Kassa fərqinin təsdiqi üçün izahat qeydi mütləqdir");
+            throw new BadRequestException("Kassa fərqinin təsdiqi üçün izahat qeydi mütləqdir");
         }
 
         UserEntity currentUser = resolveCurrentUser();
         EmployeeEntity approver = currentUser != null ? currentUser.getEmployee() : null;
 
-        if (approver != null && !approver.getStore().getId().equals(shift.getStore().getId())) {
+        if (approver != null && approver.getRole() != EmployeeRole.HQ_ADMIN
+                && !approver.getStore().getId().equals(shift.getStore().getId())) {
             throw new ConflictException("Başqa mağazanın meneceri bu növbə fərqini təsdiqləyə bilməz");
         }
 
@@ -222,7 +231,8 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     private String generateShiftNumber(String registerCode) {
         String datePart = LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE);
         String randomPart = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-        return "SHF-" + registerCode + "-" + datePart + "-" + randomPart;
+        String codePart = registerCode.length() > 12 ? registerCode.substring(0, 12) : registerCode;
+        return "SHF-" + codePart + "-" + datePart + "-" + randomPart;
     }
 
     private String mergeNotes(String existingNotes, String newNotes) {
@@ -246,10 +256,11 @@ public class CashierShiftServiceImpl implements CashierShiftService {
 
     private UserEntity resolveCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
             return null;
         }
-        return userRepository.findByUsername(authentication.getName()).orElse(null);
+        return userRepository.findWithEmployeeById(authentication.getName()).orElse(null);
     }
 
 }

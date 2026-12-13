@@ -27,6 +27,9 @@ dependencies {
 	implementation 'org.mapstruct:mapstruct:1.6.3'
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
 	implementation 'commons-codec:commons-codec:1.16.0'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.2.5'
+	implementation 'com.google.zxing:core:3.5.4'
 
 	compileOnly 'org.projectlombok:lombok'
 

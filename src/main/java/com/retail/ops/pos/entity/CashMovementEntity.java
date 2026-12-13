@@ -30,11 +30,11 @@ public class CashMovementEntity {
     CashierShiftEntity shift;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "performed_by_id", nullable = false)
+    @JoinColumn(name = "performed_by", nullable = false)
     EmployeeEntity performedBy;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "approved_by_id")
+    @JoinColumn(name = "approved_by")
     EmployeeEntity approvedBy;
 
     @Enumerated(EnumType.STRING)

@@ -12,9 +12,12 @@ import com.retail.ops.common.exception.ResourceNotFoundException;
 import com.retail.ops.inventory.dto.request.AdjustStockRequestDto;
 import com.retail.ops.inventory.dto.request.DeductStockRequestDto;
 import com.retail.ops.inventory.dto.request.ReceiveStockRequestDto;
+import com.retail.ops.inventory.dto.request.RestoreStockRequestDto;
+import com.retail.ops.inventory.dto.request.ReturnWriteOffRequestDto;
 import com.retail.ops.inventory.dto.request.UpdateStockThresholdsRequestDto;
 import com.retail.ops.inventory.dto.response.StoreInventoryResponseDto;
 import com.retail.ops.inventory.entity.InventoryBatchEntity;
+import com.retail.ops.inventory.entity.StockMovementEntity;
 import com.retail.ops.inventory.entity.StoreInventoryEntity;
 import com.retail.ops.inventory.mapper.InventoryBatchMapper;
 import com.retail.ops.inventory.mapper.StockMovementMapper;
@@ -34,6 +37,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +47,13 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -66,6 +77,30 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
             BigDecimal balanceAfter
     ) {
     }
+
+    /**
+     * Mənbə sənəd üzrə bir partiyanın (və ya partiyasız hissənin) bərpa oluna bilən payı.
+     */
+    private static final class RestorableSlice {
+        final InventoryBatchEntity batch;
+        BigDecimal deductedQuantity = BigDecimal.ZERO;
+        BigDecimal deductedValue = BigDecimal.ZERO;
+        BigDecimal restoredQuantity = BigDecimal.ZERO;
+
+        RestorableSlice(InventoryBatchEntity batch) {
+            this.batch = batch;
+        }
+
+        BigDecimal capacity() {
+            return deductedQuantity.subtract(restoredQuantity).max(BigDecimal.ZERO);
+        }
+
+        BigDecimal unitCost() {
+            return deductedValue.divide(deductedQuantity, 2, RoundingMode.HALF_UP);
+        }
+    }
+
+    private static final String UNBATCHED_KEY = "";
 
     @Override
     public Page<StoreInventoryResponseDto> getStoreInventories(String storeId, String query, String categoryId,
@@ -149,7 +184,7 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
         BalanceMutation mutation = applyInboundBalanceAndWac(store, product, request);
         InventoryBatchEntity batch = upsertBatchOnReceive(store, product, request, effectiveExpiry);
 
-        stockMovementRepository.saveAndFlush(stockMovementMapper.toInboundMovement(
+        saveMovement(stockMovementMapper.toInboundMovement(
                 store, product, batch, request, mutation.balanceBefore(), mutation.balanceAfter()
         ));
         activateStoreProductIfRestocked(store.getId(), product.getId(), mutation.inventory());
@@ -165,6 +200,153 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
         BigDecimal balanceAfter = executeOutboundAllocation(inventory, request);
         finalizeOutboundInventory(inventory, balanceAfter, request.movementType());
         markStoreProductOutOfStockIfDepleted(request.storeId(), request.productId(), inventory);
+    }
+
+    @Override
+    @Transactional
+    public void restoreStock(RestoreStockRequestDto request) {
+        validateRestoreRequest(request);
+        StoreInventoryEntity inventory = findInventoryByStoreAndProductOrThrow(request.storeId(), request.productId());
+
+        Map<String, RestorableSlice> slices = collectRestorableSlices(request);
+        BigDecimal balanceAfter = slices.isEmpty()
+                ? restoreUnbatchedWithoutSource(inventory, request)
+                : restoreIntoSourceSlices(inventory, request, slices);
+
+        inventory.setQuantityOnHand(balanceAfter);
+        storeInventoryRepository.saveAndFlush(inventory);
+        activateStoreProductIfRestocked(request.storeId(), request.productId(), inventory);
+    }
+
+    @Override
+    @Transactional
+    public void recordReturnWriteOff(ReturnWriteOffRequestDto request) {
+        if (!isWriteOffMovement(request.writeOffType())) {
+            throw new BadRequestException("Silinmə üçün uyğun olmayan hərəkət növü: " + request.writeOffType());
+        }
+        validatePositiveQuantity(request.quantity(), "Silinən miqdar");
+        StoreInventoryEntity inventory = findInventoryByStoreAndProductOrThrow(request.storeId(), request.productId());
+
+        BigDecimal balance = inventory.getQuantityOnHand();
+        BigDecimal balanceWithReturn = balance.add(request.quantity());
+        saveMovement(stockMovementMapper.toReturnInMovement(inventory, request, balance, balanceWithReturn));
+        saveMovement(stockMovementMapper.toReturnWriteOffMovement(inventory, request, balanceWithReturn, balance));
+    }
+
+    private Map<String, RestorableSlice> collectRestorableSlices(RestoreStockRequestDto request) {
+        List<StockMovementEntity> sourceMovements = stockMovementRepository
+                .findAllByReferenceTypeAndReferenceIdAndProductIdOrderByCreatedAtAsc(
+                        request.sourceReferenceType(), request.sourceReferenceId(), request.productId()
+                ).stream()
+                .filter(movement -> movement.getQuantity().signum() < 0)
+                .toList();
+
+        Map<String, RestorableSlice> slices = new LinkedHashMap<>();
+        Set<String> sourceMovementIds = new LinkedHashSet<>();
+        for (StockMovementEntity movement : sourceMovements) {
+            sourceMovementIds.add(movement.getId());
+            BigDecimal quantity = movement.getQuantity().negate();
+            RestorableSlice slice = slices.computeIfAbsent(resolveSliceKey(movement.getBatch()),
+                    key -> new RestorableSlice(movement.getBatch()));
+            slice.deductedQuantity = slice.deductedQuantity.add(quantity);
+            slice.deductedValue = slice.deductedValue.add(quantity.multiply(movement.getUnitCost()));
+        }
+        if (slices.isEmpty()) {
+            return slices;
+        }
+
+        Set<String> restoreReferenceIds = new LinkedHashSet<>(
+                Objects.requireNonNullElse(request.priorRestoreReferenceIds(), Collections.emptyList())
+        );
+        restoreReferenceIds.add(request.referenceId());
+
+        // Eyni mənbəyə aid əvvəlki bərpa sənədlərinin hərəkətləri (zayi ilə bağlanmış qaytarmalar netdə 0 verir).
+        stockMovementRepository.findAllByReferenceTypeAndReferenceIdInAndProductIdOrderByCreatedAtAsc(
+                        request.referenceType(), restoreReferenceIds, request.productId()
+                ).stream()
+                .filter(movement -> !sourceMovementIds.contains(movement.getId()))
+                .forEach(movement -> {
+                    RestorableSlice slice = slices.get(resolveSliceKey(movement.getBatch()));
+                    if (slice != null) {
+                        slice.restoredQuantity = slice.restoredQuantity.add(movement.getQuantity());
+                    }
+                });
+        return slices;
+    }
+
+    private BigDecimal restoreIntoSourceSlices(StoreInventoryEntity inventory, RestoreStockRequestDto request,
+                                               Map<String, RestorableSlice> slices) {
+        // Məxaricin tərs ardıcıllığı ilə: əvvəl ən son çıxılan partiyalar, partiyasız hissə ən sonda.
+        // Məxaric orta maya dəyərini dəyişmədiyi üçün onun geri alınması da orta mayanı dəyişmir;
+        // hərəkətdə isə partiyanın məxaric zamanı istifadə olunmuş maya dəyəri saxlanılır.
+        List<RestorableSlice> ordered = new ArrayList<>(slices.values());
+        Collections.reverse(ordered);
+        ordered.sort((left, right) -> Boolean.compare(left.batch == null, right.batch == null));
+
+        BigDecimal totalCapacity = ordered.stream()
+                .map(RestorableSlice::capacity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (totalCapacity.compareTo(request.quantity()) < 0) {
+            throw new ConflictException("Bərpa edilən miqdar mənbə sənəd üzrə çıxılmış miqdarı aşır. Bərpa oluna bilən qalıq: "
+                    + totalCapacity);
+        }
+
+        BigDecimal runningBalance = inventory.getQuantityOnHand();
+        BigDecimal remainingToRestore = request.quantity();
+        for (RestorableSlice slice : ordered) {
+            if (remainingToRestore.signum() <= 0) {
+                break;
+            }
+            BigDecimal allocated = slice.capacity().min(remainingToRestore);
+            if (allocated.signum() <= 0) {
+                continue;
+            }
+
+            BigDecimal unitCost = slice.unitCost();
+            BigDecimal balanceAfterSlice = runningBalance.add(allocated);
+            if (slice.batch != null) {
+                returnToBatch(slice.batch, allocated);
+            }
+            saveMovement(stockMovementMapper.toRestoreMovement(
+                    inventory, slice.batch, request, allocated, unitCost, runningBalance, balanceAfterSlice
+            ));
+
+            runningBalance = balanceAfterSlice;
+            remainingToRestore = remainingToRestore.subtract(allocated);
+        }
+        return runningBalance;
+    }
+
+    private BigDecimal restoreUnbatchedWithoutSource(StoreInventoryEntity inventory, RestoreStockRequestDto request) {
+        // Mənbə sənəd üzrə stok hərəkəti tapılmadıqda (köhnə məlumatlar) miqdar partiyasız, orta maya ilə bərpa olunur.
+        BigDecimal balanceBefore = inventory.getQuantityOnHand();
+        BigDecimal balanceAfter = balanceBefore.add(request.quantity());
+        saveMovement(stockMovementMapper.toRestoreMovement(
+                inventory, null, request, request.quantity(), inventory.getAverageCost(), balanceBefore, balanceAfter
+        ));
+        return balanceAfter;
+    }
+
+    private void returnToBatch(InventoryBatchEntity batch, BigDecimal quantity) {
+        batch.setRemainingQuantity(batch.getRemainingQuantity().add(quantity));
+        if (batch.getStatus() == BatchStatus.DEPLETED) {
+            boolean expired = batch.getExpiryDate() != null && !batch.getExpiryDate().isAfter(LocalDate.now());
+            batch.setStatus(expired ? BatchStatus.EXPIRED : resolveBatchStatus(batch.getExpiryDate()));
+        }
+        inventoryBatchRepository.saveAndFlush(batch);
+    }
+
+    private String resolveSliceKey(InventoryBatchEntity batch) {
+        return batch != null ? batch.getId() : UNBATCHED_KEY;
+    }
+
+    private void validateRestoreRequest(RestoreStockRequestDto request) {
+        if (request.movementType() != StockMovementType.POS_RETURN
+                && request.movementType() != StockMovementType.TRANSFER_IN
+                && request.movementType() != StockMovementType.ADJUSTMENT_IN) {
+            throw new BadRequestException("Bərpa üçün uyğun olmayan hərəkət növü: " + request.movementType());
+        }
+        validatePositiveQuantity(request.quantity(), "Bərpa edilən miqdar");
     }
 
     private void processInboundAdjustment(AdjustStockRequestDto request) {
@@ -258,7 +440,7 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
 
         consumeFromSingleBatch(batch, request.quantity());
         inventoryBatchRepository.saveAndFlush(batch);
-        stockMovementRepository.saveAndFlush(stockMovementMapper.toOutboundMovement(
+        saveMovement(stockMovementMapper.toOutboundMovement(
                 inventory, batch, request, request.quantity(), runningBalance, balanceAfter
         ));
         return balanceAfter;
@@ -291,7 +473,7 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
 
             consumeFromSingleBatch(batch, allocated);
             modifiedBatches.add(batch);
-            stockMovementRepository.saveAndFlush(stockMovementMapper.toOutboundMovement(
+            saveMovement(stockMovementMapper.toOutboundMovement(
                     inventory, batch, request, allocated, runningBalance, balanceAfterSlice
             ));
 
@@ -305,7 +487,7 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
 
         if (remainingToDeduct.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal balanceAfterUnbatched = runningBalance.subtract(remainingToDeduct);
-            stockMovementRepository.saveAndFlush(stockMovementMapper.toOutboundMovement(
+            saveMovement(stockMovementMapper.toOutboundMovement(
                     inventory, null, request, remainingToDeduct, runningBalance, balanceAfterUnbatched
             ));
             runningBalance = balanceAfterUnbatched;
@@ -362,9 +544,9 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
             throw new BadRequestException("Son istifadə tarixi keçmiş partiya qəbul edilə bilməz");
         }
         BatchStatus status = resolveBatchStatus(effectiveExpiry);
-        return inventoryBatchRepository.saveAndFlush(
-                inventoryBatchMapper.toNewBatch(store, product, normalizedBatch, request, effectiveExpiry, status)
-        );
+        InventoryBatchEntity batch = inventoryBatchMapper.toNewBatch(store, product, normalizedBatch, request, effectiveExpiry, status);
+        batch.setCreatedBy(resolveCurrentAuditor());
+        return inventoryBatchRepository.saveAndFlush(batch);
     }
 
     private void activateStoreProductIfRestocked(String storeId, String productId, StoreInventoryEntity inventory) {
@@ -503,7 +685,11 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
 
     private StoreInventoryEntity findOrInitializeInventory(StoreEntity store, ProductEntity product, BigDecimal initialCost) {
         return storeInventoryRepository.findByStoreIdAndProductId(store.getId(), product.getId())
-                .orElseGet(() -> storeInventoryMapper.toInitialInventory(store, product, initialCost));
+                .orElseGet(() -> {
+                    StoreInventoryEntity inventory = storeInventoryMapper.toInitialInventory(store, product, initialCost);
+                    inventory.setCreatedBy(resolveCurrentAuditor());
+                    return inventory;
+                });
     }
 
     private StoreInventoryEntity findInventoryOrThrow(String storeInventoryId) {
@@ -532,6 +718,20 @@ public class StoreInventoryServiceImpl implements StoreInventoryService {
             throw new ConflictException("DISCONTINUED statuslu məhsul anbara qəbul edilə bilməz");
         }
         return product;
+    }
+
+    private void saveMovement(StockMovementEntity movement) {
+        movement.setCreatedBy(resolveCurrentAuditor());
+        stockMovementRepository.saveAndFlush(movement);
+    }
+
+    private String resolveCurrentAuditor() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            return "SYSTEM";
+        }
+        String name = auth.getName();
+        return name.length() <= 36 ? name : name.substring(0, 36);
     }
 
     private void ensureStoreExists(String storeId) {

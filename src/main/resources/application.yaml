@@ -37,6 +37,10 @@ jwt:
     expiration-days: 7
 
 app:
+  documents:
+    time-zone: Asia/Baku
+    company-name: ${DOCUMENT_COMPANY_NAME}
+    receipt-footer: "Alış-verişiniz üçün təşəkkür edirik!"
   inventory:
     scheduler:
       expiry:

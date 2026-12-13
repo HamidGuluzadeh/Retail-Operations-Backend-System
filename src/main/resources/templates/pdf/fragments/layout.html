@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="az">
+<head>
+    <meta charset="UTF-8"/>
+    <title>POS sənəd fraqmentləri</title>
+    <!--/* Bütün POS PDF sənədləri üçün ümumi üslub. Kağız formatı ${paper}, ölçü ${thermal} ilə seçilir. */-->
+    <style th:fragment="styles" th:inline="css">
+        @page {
+            margin: [[${paper.marginMm}]]mm;
+        }
+
+        body {
+            font-family: 'DejaVu Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #000;
+        }
+
+        body.thermal { font-size: 7.5pt; }
+        body.a4 { font-size: 9pt; }
+
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 0.5mm 0; vertical-align: top; text-align: left; }
+        th { font-weight: bold; }
+
+        .center { text-align: center; }
+        .right { text-align: right; }
+        .bold { font-weight: bold; }
+        .nowrap { white-space: nowrap; }
+        .muted { color: #333; font-size: 0.9em; }
+        .small { font-size: 0.85em; }
+
+        .company { font-size: 0.95em; }
+        .store-name { font-size: 1.25em; font-weight: bold; }
+        .title { font-size: 1.35em; font-weight: bold; margin: 2mm 0 1mm 0; }
+        .subtitle { margin-bottom: 1mm; }
+
+        .sep { border-top: 1px dashed #000; margin: 1.8mm 0; height: 0; }
+        .sep-solid { border-top: 1px solid #000; margin: 1.8mm 0; height: 0; }
+
+        .section-title {
+            font-weight: bold;
+            margin: 2.5mm 0 1mm 0;
+            border-bottom: 1px solid #000;
+            padding-bottom: 0.5mm;
+        }
+
+        .meta td.label { width: 30%; color: #222; }
+        body.a4 .meta td.label { width: 30%; }
+
+        .items-a4 th {
+            border-bottom: 1px solid #000;
+            border-top: 1px solid #000;
+            padding: 1mm 2mm;
+        }
+        .items-a4 td { padding: 1mm 2mm; border-bottom: 0.5px solid #999; }
+
+        /* A4-də cəmlər bloku sağ tərəfdə */
+        body.a4 .totals-box { margin-left: 50%; margin-top: 3mm; }
+
+        .item-name { font-weight: bold; padding-top: 1mm; }
+
+        .totals td { padding: 0.6mm 0; }
+        .grand td {
+            font-size: 1.35em;
+            font-weight: bold;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            padding: 1mm 0;
+        }
+        .subtotal td { font-weight: bold; border-top: 1px solid #000; }
+
+        .banner {
+            border: 1.5px solid #000;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            padding: 1.5mm;
+            margin: 2mm 0;
+        }
+        .note { border: 1px dashed #000; padding: 1.2mm; margin: 2mm 0; }
+
+        .qr { text-align: center; margin-top: 3mm; }
+        body.thermal .qr img { width: 24mm; height: 24mm; }
+        body.a4 .qr img { width: 30mm; height: 30mm; }
+
+        .signatures { page-break-inside: avoid; }
+        .signatures td { padding: 0 2mm; vertical-align: bottom; }
+        .signature-space { height: 11mm; }
+        .signature-line {
+            border-top: 1px solid #000;
+            text-align: center;
+            font-size: 0.9em;
+            padding-top: 0.6mm;
+        }
+        .signature-name { text-align: center; font-size: 0.85em; color: #333; min-height: 1.3em; }
+
+        .footer { text-align: center; margin-top: 2.5mm; }
+    </style>
+</head>
+<body>
+
+<div th:fragment="store-header" class="center">
+    <div class="company" th:if="${companyName != null and !#strings.isEmpty(companyName)}" th:text="${companyName}">Şirkət</div>
+    <div class="store-name" th:text="${store.name}">Mağaza</div>
+    <div class="muted" th:text="'Mağaza kodu: ' + ${store.code}">Mağaza kodu</div>
+</div>
+
+<!--/* Tək imza sahəsi: ${signatureTitle} - vəzifə, ${signatureName} - ad (boş ola bilər). */-->
+<div th:fragment="signature(signatureTitle, signatureName)">
+    <div class="signature-space"></div>
+    <div class="signature-line" th:text="${signatureTitle}">İmza</div>
+    <!--/* Ad olmadıqda da boş sətir saxlanılır ki, yan-yana imza xətləri eyni hündürlükdə olsun */-->
+    <div class="signature-name"><span th:if="${signatureName != null}" th:text="${signatureName}">Ad</span></div>
+</div>
+
+<div th:fragment="printed-at" class="center muted small" style="margin-top: 2mm;"
+     th:text="'Çap tarixi: ' + ${fmt.now()}">Çap tarixi</div>
+
+</body>
+</html>
